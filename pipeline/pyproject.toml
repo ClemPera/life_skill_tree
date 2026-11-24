@@ -1,0 +1,16 @@
+[project]
+name = "skill-tree-pipeline"
+version = "0.1.0"
+description = "Skill Tree content pipeline: migrations and seed data."
+requires-python = ">=3.12"
+dependencies = ["psycopg[binary]>=3.2"]
+
+[project.scripts]
+skill-tree = "skill_tree_pipeline.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/skill_tree_pipeline"]

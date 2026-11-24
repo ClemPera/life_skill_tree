@@ -26,8 +26,9 @@ cd ../app && npm install
 npm run dev
 ```
 
-Defaults are baked in, so no `.env` is needed. Copy `.env.example` to `.env` only to override the
-database credentials or port.
+Defaults are baked in, so no `.env` is needed. Docker compose reads a root `.env` if you create one
+(copy `.env.example`), but the pipeline and the app do not: pass `--database-url` or export
+`DATABASE_URL`, and keep the host port in sync if you change `POSTGRES_PORT`.
 
 ## Schema ownership
 

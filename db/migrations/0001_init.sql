@@ -53,7 +53,9 @@ create table capability_rung (
   descriptor    text not null,
   primary key (capability_id, ladder_id, pos),
   foreign key (capability_id, ladder_id)
-    references capability_ladder (capability_id, ladder_id) on delete cascade
+    references capability_ladder (capability_id, ladder_id) on delete cascade,
+  -- Sparse rungs: a descriptor must sit on a rung the ladder actually declares.
+  foreign key (ladder_id, pos) references rung (ladder_id, pos)
 );
 
 -- Axis 2
@@ -75,9 +77,12 @@ create table edge (
   kind       text not null check (kind in ('part_of', 'member_of', 'specializes', 'requires', 'suggests')),
   role       text not null default 'required'
              check (role in ('required', 'optional', 'alternative', 'critical')),
-  binding_id text references binding(id),
-  primary key (src, dst, kind)
+  binding_id text references binding(id)
 );
+
+-- One binding-agnostic edge per (src, dst, kind), plus one per explicit binding.
+create unique index edge_generic_key on edge (src, dst, kind) where binding_id is null;
+create unique index edge_bound_key on edge (src, dst, kind, binding_id) where binding_id is not null;
 
 create table region (
   id    text primary key,
