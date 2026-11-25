@@ -1,0 +1,495 @@
+{
+  "region": { "id": "language", "name": "Language", "color": "#3b82f6" },
+  "capabilities": [
+    {
+      "id": "can-read-written-text",
+      "kind": "group",
+      "title": "can read written text",
+      "verb": "read",
+      "object": "written text",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [{ "ladder_id": "cefr", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-hold-a-conversation",
+      "kind": "group",
+      "title": "can hold a conversation",
+      "verb": "hold",
+      "object": "a conversation",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [{ "ladder_id": "cefr", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-decode-a-script",
+      "kind": "group",
+      "title": "can decode a script",
+      "verb": "decode",
+      "object": "a script",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [{ "ladder_id": "cefr", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-read-written-text",
+          "kind": "part_of",
+          "role": "critical",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-read-an-easy-novel",
+      "kind": "atom",
+      "title": "can read an easy novel",
+      "verb": "read",
+      "object": "an easy novel",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 3,
+              "descriptor": "reads a short chapter book for learners without stopping to look up every word"
+            },
+            {
+              "pos": 4,
+              "descriptor": "reads a contemporary novel at a steady pace, reaching for a dictionary only for rare words"
+            }
+          ]
+        },
+        {
+          "ladder_id": "bloom",
+          "is_primary": false,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "summarises what happened in the last chapter when asked about it"
+            },
+            {
+              "pos": 3,
+              "descriptor": "carries a guessed meaning of an unknown word into the next sentence and checks it afterwards"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-read-written-text",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-decode-a-script",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-read-a-restaurant-menu",
+      "kind": "atom",
+      "title": "can read a restaurant menu",
+      "verb": "read",
+      "object": "a restaurant menu",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            { "pos": 2, "descriptor": "finds the main dishes and their prices on a familiar menu" },
+            {
+              "pos": 3,
+              "descriptor": "reads a menu with unfamiliar dishes and picks one after checking the ingredients"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-read-written-text",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        { "dst": "can-order-food", "kind": "suggests", "role": "required", "binding_id": null }
+      ]
+    },
+    {
+      "id": "can-read-a-simple-instruction-manual",
+      "kind": "atom",
+      "title": "can read a simple instruction manual",
+      "verb": "read",
+      "object": "a simple instruction manual",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "follows the steps on a package insert with a dictionary within reach"
+            },
+            {
+              "pos": 3,
+              "descriptor": "assembles a flat-pack item from its written steps and diagrams without outside help"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-read-written-text",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-decode-hiragana",
+      "kind": "atom",
+      "title": "can decode hiragana",
+      "verb": "decode",
+      "object": "hiragana",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 1,
+              "descriptor": "sounds out the hiragana on a short sign with a chart open beside them"
+            },
+            {
+              "pos": 2,
+              "descriptor": "reads any hiragana word aloud without a chart, slowly but correctly"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-decode-a-script",
+          "kind": "part_of",
+          "role": "required",
+          "binding_id": "ja"
+        }
+      ]
+    },
+    {
+      "id": "can-decode-katakana",
+      "kind": "atom",
+      "title": "can decode katakana",
+      "verb": "decode",
+      "object": "katakana",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 1,
+              "descriptor": "recognises the katakana shapes that recur in loanwords on a menu"
+            },
+            {
+              "pos": 2,
+              "descriptor": "reads a loanword in katakana aloud and matches it to the English word"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-decode-a-script",
+          "kind": "part_of",
+          "role": "required",
+          "binding_id": "ja"
+        }
+      ]
+    },
+    {
+      "id": "can-introduce-yourself",
+      "kind": "atom",
+      "title": "can introduce yourself",
+      "verb": "introduce",
+      "object": "yourself",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 1,
+              "descriptor": "gives their name and where they are from in short rehearsed sentences"
+            },
+            {
+              "pos": 2,
+              "descriptor": "answers follow-up questions about work and hobbies in simple sentences"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-hold-a-conversation",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-ask-for-directions",
+      "kind": "atom",
+      "title": "can ask for directions",
+      "verb": "ask",
+      "object": "for directions",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "asks a stranger how to reach the station and understands a short answer"
+            },
+            {
+              "pos": 3,
+              "descriptor": "follows a multi-step answer and repeats the route back to confirm it"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-hold-a-conversation",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-order-food",
+      "kind": "atom",
+      "title": "can order food",
+      "verb": "order",
+      "object": "food",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "orders a dish from the menu and answers a question about drinks"
+            },
+            {
+              "pos": 3,
+              "descriptor": "changes a dish to remove an ingredient and handles the server's follow-up question"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-hold-a-conversation",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-make-small-talk",
+      "kind": "atom",
+      "title": "can make small talk",
+      "verb": "make",
+      "object": "small talk",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "asks and answers a simple question about the weather or the weekend"
+            },
+            {
+              "pos": 3,
+              "descriptor": "keeps a short exchange with a stranger going and finds a natural place to stop"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-hold-a-conversation",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-hold-a-conversation-with-a-doctor",
+      "kind": "atom",
+      "title": "can hold a conversation with a doctor",
+      "verb": "hold",
+      "object": "a conversation with a doctor",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 3,
+              "descriptor": "describes a symptom, how long it has lasted, and what makes it worse without switching to English"
+            },
+            {
+              "pos": 4,
+              "descriptor": "explains a medical history and asks about the side effects of a proposed treatment"
+            }
+          ]
+        },
+        {
+          "ladder_id": "social",
+          "is_primary": false,
+          "rungs": [
+            {
+              "pos": 3,
+              "descriptor": "keeps the exchange going through unfamiliar clinic routines and asks for a repeat when lost"
+            },
+            {
+              "pos": 4,
+              "descriptor": "pushes back on a treatment they are unsure about and agrees on a next step"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-hold-a-conversation",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-introduce-yourself",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-write-a-short-email",
+      "kind": "atom",
+      "title": "can write a short email",
+      "verb": "write",
+      "object": "a short email",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 3,
+              "descriptor": "writes a short message with a greeting, one request, and a closing"
+            },
+            {
+              "pos": 4,
+              "descriptor": "writes a short message that adjusts its tone for a colleague or a stranger"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-understand-a-weather-forecast",
+      "kind": "atom",
+      "title": "can understand a weather forecast",
+      "verb": "understand",
+      "object": "a weather forecast",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["language"],
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "picks out tomorrow's weather and temperature from a spoken forecast"
+            },
+            {
+              "pos": 3,
+              "descriptor": "follows a forecast with a change mid-week and understands the reason given"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    }
+  ]
+}
