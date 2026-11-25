@@ -70,9 +70,14 @@ LADDERS: tuple[Ladder, ...] = (
         id="tool",
         name="Tool",
         family="tool",
-        solid_pos=3,
+        solid_pos=2,
         stale_after="18 months",
-        rungs=((1, "Guided"), (2, "With reference"), (3, "Unaided"), (4, "Extends the tool")),
+        rungs=(
+            (1, "Guided"),
+            (2, "Familiar tasks"),
+            (3, "Unfamiliar tasks"),
+            (4, "Extends the tool"),
+        ),
     ),
     Ladder(
         id="social",

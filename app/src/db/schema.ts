@@ -52,6 +52,7 @@ export const capability = pgTable(
     object: text('object'),
     conditions: text('conditions'),
     staleAfter: interval('stale_after'),
+    foundation: boolean('foundation').notNull().default(false),
   },
   (t) => [check('capability_kind_check', sql`${t.kind} in ('atom','group')`)],
 );

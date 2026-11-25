@@ -25,3 +25,7 @@ def connect(url: str) -> psycopg.Connection:
 
 def migrations_dir() -> Path:
     return Path(__file__).resolve().parents[3] / "db" / "migrations"
+
+
+def content_dir() -> Path:
+    return Path(__file__).resolve().parents[3] / "content" / "regions"
