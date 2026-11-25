@@ -18,6 +18,9 @@ __pycache__/
 .env.*
 !.env.example
 
+# Local database volume (docker compose bind mount)
+db_data/
+
 # Editors / OS
 .DS_Store
 .idea/
