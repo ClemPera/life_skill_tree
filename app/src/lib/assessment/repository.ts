@@ -308,9 +308,7 @@ export interface StatePayload extends StateResult {
 
 export async function getState(bindingId: string): Promise<StatePayload> {
   const user = await getCurrentUser();
-  if (!(await isBindingActive(user.id, bindingId))) {
-    throw new ApiError(400, `Binding "${bindingId}" is not active`);
-  }
+  await requireActiveBinding(user.id, bindingId);
 
   const data = await loadGraphData();
   const bindingIds = bindingId === 'global' ? ['global'] : [bindingId, 'global'];
@@ -320,6 +318,7 @@ export async function getState(bindingId: string): Promise<StatePayload> {
       bindingId: assessment.bindingId,
       ladderId: assessment.ladderId,
       rung: assessment.rung,
+      note: assessment.note,
       confirmedAt: assessment.confirmedAt,
     })
     .from(assessment)
@@ -380,6 +379,13 @@ export async function addBinding(
     .where(eq(binding.id, bindingId))
     .limit(1);
   if (!row) throw new ApiError(404, `Unknown binding "${bindingId}"`);
+
+  if (bindingId === 'global') {
+    return {
+      binding: { id: row.id, label: row.label, kind: row.kind, active: true },
+      added: false,
+    };
+  }
 
   const inserted = await db
     .insert(userBinding)
@@ -453,8 +459,37 @@ export async function upsertAssessment(
 
   await requireActiveBinding(user.id, input.bindingId);
 
+  const [primaryRow] = await db
+    .select({ ladderId: capabilityLadder.ladderId })
+    .from(capabilityLadder)
+    .where(
+      and(
+        eq(capabilityLadder.capabilityId, input.capabilityId),
+        eq(capabilityLadder.isPrimary, true),
+      ),
+    )
+    .limit(1);
+
+  if (primaryRow && input.ladderId !== primaryRow.ladderId) {
+    const [primaryAssessment] = await db
+      .select({ capabilityId: assessment.capabilityId })
+      .from(assessment)
+      .where(
+        and(
+          eq(assessment.userId, user.id),
+          eq(assessment.capabilityId, input.capabilityId),
+          eq(assessment.ladderId, primaryRow.ladderId),
+          inArray(assessment.bindingId, [input.bindingId, 'global']),
+        ),
+      )
+      .limit(1);
+    if (!primaryAssessment) {
+      throw new ApiError(400, 'Confirm the primary ladder before a secondary ladder');
+    }
+  }
+
   const [rungRow] = await db
-    .select({ pos: capabilityRung.pos })
+    .select({ pos: capabilityRung.pos, descriptor: capabilityRung.descriptor })
     .from(capabilityRung)
     .where(
       and(
@@ -463,6 +498,7 @@ export async function upsertAssessment(
         eq(capabilityRung.descriptor, input.descriptor),
       ),
     )
+    .orderBy(capabilityRung.pos)
     .limit(1);
   if (!rungRow) {
     throw new ApiError(400, 'Descriptor is not authored for that capability and ladder');
@@ -503,7 +539,7 @@ export async function upsertAssessment(
     capabilityId: input.capabilityId,
     bindingId: input.bindingId,
     ladderId: input.ladderId,
-    descriptor: input.descriptor,
+    descriptor: rungRow.descriptor,
     note: saved.note,
     confirmedAt: saved.confirmedAt.toISOString(),
   };
@@ -519,6 +555,7 @@ export async function deleteAssessment(
   input: DeleteAssessmentInput,
 ): Promise<{ deleted: boolean }> {
   const user = await getCurrentUser();
+  await requireActiveBinding(user.id, input.bindingId);
   const deleted = await db
     .delete(assessment)
     .where(

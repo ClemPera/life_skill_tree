@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { Client } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { userBinding } from '../src/db/schema';
 
 const providedUrl = process.env.SKILL_TREE_TEST_DATABASE_URL;
 const describeDb = providedUrl ? describe : describe.skip;
@@ -11,6 +13,10 @@ const describeDb = providedUrl ? describe : describe.skip;
 const dbName = `skill_tree_app_it_${process.pid}_${Date.now()}`;
 const HIRAGANA_A2 =
   'reads any hiragana word aloud without a chart, slowly but correctly';
+const NOVEL_CEFR =
+  'reads a short chapter book for learners without stopping to look up every word';
+const NOVEL_BLOOM =
+  'summarises what happened in the last chapter when asked about it';
 
 type Repository = typeof import('../src/lib/assessment/repository');
 type DbClient = typeof import('../src/db/client');
@@ -113,6 +119,21 @@ describeDb('assessment repository', () => {
     expect(removedAgain.deleted).toBe(false);
   });
 
+  it('treats adding global as an idempotent no-op', async () => {
+    const result = await repository!.addBinding('global');
+    expect(result.added).toBe(false);
+    expect(result.binding.active).toBe(true);
+
+    const rows = await dbClient!.db
+      .select()
+      .from(userBinding)
+      .where(eq(userBinding.bindingId, 'global'));
+    expect(rows).toHaveLength(0);
+
+    const bindings = await repository!.listBindings();
+    expect(bindings.find((item) => item.id === 'global')?.active).toBe(true);
+  });
+
   it('rejects removing global and unknown bindings', async () => {
     await expect(repository!.removeBinding('global')).rejects.toMatchObject({
       status: 400,
@@ -127,7 +148,7 @@ describeDb('assessment repository', () => {
 
   it('rejects state for an inactive or unknown binding', async () => {
     await expect(repository!.getState('ja')).rejects.toMatchObject({ status: 400 });
-    await expect(repository!.getState('nope')).rejects.toMatchObject({ status: 400 });
+    await expect(repository!.getState('nope')).rejects.toMatchObject({ status: 404 });
   });
 
   it('upserts, re-confirms and deletes an assessment', async () => {
@@ -230,6 +251,100 @@ describeDb('assessment repository', () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
+  it('rejects a secondary-ladder assessment with no primary', async () => {
+    await repository!.addBinding('ja');
+
+    await expect(
+      repository!.upsertAssessment({
+        capabilityId: 'can-read-an-easy-novel',
+        bindingId: 'ja',
+        ladderId: 'bloom',
+        descriptor: NOVEL_BLOOM,
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: 'Confirm the primary ladder before a secondary ladder',
+    });
+  });
+
+  it('accepts a secondary ladder when a global primary assessment exists', async () => {
+    await repository!.addBinding('ja');
+    await repository!.upsertAssessment({
+      capabilityId: 'can-read-an-easy-novel',
+      bindingId: 'global',
+      ladderId: 'cefr',
+      descriptor: NOVEL_CEFR,
+    });
+
+    const saved = await repository!.upsertAssessment({
+      capabilityId: 'can-read-an-easy-novel',
+      bindingId: 'ja',
+      ladderId: 'bloom',
+      descriptor: NOVEL_BLOOM,
+    });
+    expect(saved.ladderId).toBe('bloom');
+    expect(saved.descriptor).toBe(NOVEL_BLOOM);
+  });
+
+  it('accepts a primary-ladder assessment without a prior primary', async () => {
+    await repository!.addBinding('ja');
+    const saved = await repository!.upsertAssessment({
+      capabilityId: 'can-read-an-easy-novel',
+      bindingId: 'ja',
+      ladderId: 'cefr',
+      descriptor: NOVEL_CEFR,
+    });
+    expect(saved.ladderId).toBe('cefr');
+  });
+
+  it('round-trips a non-null note through getState', async () => {
+    await repository!.addBinding('ja');
+    const saved = await repository!.upsertAssessment({
+      capabilityId: 'can-decode-hiragana',
+      bindingId: 'ja',
+      ladderId: 'cefr',
+      descriptor: HIRAGANA_A2,
+      note: 'chart-free decoding',
+    });
+    expect(saved.note).toBe('chart-free decoding');
+
+    const state = await repository!.getState('ja');
+    const hiragana = state.nodes['can-decode-hiragana'];
+    expect(hiragana.note).toBe('chart-free decoding');
+    expect(hiragana.assessments[0].note).toBe('chart-free decoding');
+  });
+
+  it('rejects deleting on an inactive binding and keeps the row', async () => {
+    await repository!.addBinding('ja');
+    await repository!.upsertAssessment({
+      capabilityId: 'can-decode-hiragana',
+      bindingId: 'ja',
+      ladderId: 'cefr',
+      descriptor: HIRAGANA_A2,
+    });
+    await repository!.removeBinding('ja');
+
+    await expect(
+      repository!.deleteAssessment({
+        capabilityId: 'can-decode-hiragana',
+        bindingId: 'ja',
+        ladderId: 'cefr',
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+
+    await expect(
+      repository!.deleteAssessment({
+        capabilityId: 'can-decode-hiragana',
+        bindingId: 'nope',
+        ladderId: 'cefr',
+      }),
+    ).rejects.toMatchObject({ status: 404 });
+
+    await repository!.addBinding('ja');
+    const state = await repository!.getState('ja');
+    expect(state.nodes['can-decode-hiragana'].status).toBe('solid');
+  });
+
   it('resolves hiragana as solid under ja and not applicable under ru', async () => {
     await repository!.addBinding('ja');
     await repository!.addBinding('ru');
@@ -246,8 +361,10 @@ describeDb('assessment repository', () => {
     expect(hiragana.descriptor).toBe(HIRAGANA_A2);
     expect(hiragana.assessments).toEqual([
       {
+        bindingId: 'ja',
         ladderId: 'cefr',
         descriptor: HIRAGANA_A2,
+        note: null,
         confirmedAt: expect.any(String),
       },
     ]);

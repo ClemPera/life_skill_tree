@@ -68,6 +68,13 @@ describe('group applicability', () => {
     expect(applicable(capabilities, edges, 'ru').get('g')).toBe(false);
   });
 
+  it('is not applicable under another binding when its composition edge is ru-scoped', () => {
+    const capabilities = [group('g'), atom('a')];
+    const edges = [composition('g', 'a', { bindingId: 'ru' })];
+    expect(applicable(capabilities, edges, 'ru').get('g')).toBe(true);
+    expect(applicable(capabilities, edges, 'ja').get('g')).toBe(false);
+  });
+
   it('is not applicable when it has no composition children', () => {
     const result = applicable([group('g')], [], 'global');
     expect(result.get('g')).toBe(false);

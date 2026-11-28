@@ -22,6 +22,8 @@ const solidAt = (id: string): AssessmentRecord => assessment(id, 3);
 const partialAt = (id: string): AssessmentRecord => assessment(id, 2);
 const staleAt = (id: string): AssessmentRecord =>
   assessment(id, 3, { confirmedAt: new Date('2024-01-01T00:00:00.000Z') });
+const stalePartialAt = (id: string): AssessmentRecord =>
+  assessment(id, 2, { confirmedAt: new Date('2024-01-01T00:00:00.000Z') });
 
 function state(
   capabilities: CapabilityRecord[],
@@ -54,7 +56,7 @@ describe('group rollup truth table', () => {
     );
     expect(nodes.g.status).toBe('unassessed');
     expect(nodes.g.gaps).toEqual([
-      { capabilityId: 'a', role: 'optional', kind: 'member_of', status: 'unassessed' },
+      { capabilityId: 'a', role: 'optional', kind: 'member_of', status: 'unassessed', stale: false },
     ]);
   });
 
@@ -81,7 +83,7 @@ describe('group rollup truth table', () => {
     );
     expect(nodes.g.status).toBe('partial');
     expect(nodes.g.gaps).toEqual([
-      { capabilityId: 'b', role: 'required', kind: 'member_of', status: 'partial' },
+      { capabilityId: 'b', role: 'required', kind: 'member_of', status: 'partial', stale: false },
     ]);
   });
 
@@ -148,7 +150,7 @@ describe('group rollup truth table', () => {
     );
     expect(nodes.g.status).toBe('solid');
     expect(nodes.g.gaps).toEqual([
-      { capabilityId: 'b', role: 'optional', kind: 'member_of', status: 'partial' },
+      { capabilityId: 'b', role: 'optional', kind: 'member_of', status: 'partial', stale: false },
     ]);
   });
 
@@ -172,7 +174,7 @@ describe('group rollup truth table', () => {
     expect(nodes.inner.status).toBe('blocked');
     expect(nodes.outer.status).toBe('partial');
     expect(nodes.outer.gaps).toEqual([
-      { capabilityId: 'inner', role: 'required', kind: 'member_of', status: 'blocked' },
+      { capabilityId: 'inner', role: 'required', kind: 'member_of', status: 'blocked', stale: false },
     ]);
   });
 
@@ -202,6 +204,94 @@ describe('group rollup truth table', () => {
     );
     expect(nodes.g.status).toBe('stale');
     expect(nodes.g.gaps).toEqual([]);
+  });
+
+  it('reports blocked when a critical child is stale but only partial', () => {
+    const { nodes } = state(
+      [group('g'), atom('a'), atom('c')],
+      [composition('g', 'a'), composition('g', 'c', { role: 'critical' })],
+      [solidAt('a'), stalePartialAt('c')],
+    );
+    expect(nodes.g.status).toBe('blocked');
+    expect(nodes.g.stale).toBe(true);
+    expect(nodes.g.gaps).toEqual([
+      { capabilityId: 'c', role: 'critical', kind: 'member_of', status: 'partial', stale: true },
+    ]);
+  });
+
+  it('reports partial and stale when a required child is stale but only partial', () => {
+    const { nodes } = state(
+      [group('g'), atom('a'), atom('b')],
+      [composition('g', 'a'), composition('g', 'b')],
+      [solidAt('a'), stalePartialAt('b')],
+    );
+    expect(nodes.g.status).toBe('partial');
+    expect(nodes.g.stale).toBe(true);
+    expect(nodes.g.staleChildren).toBeUndefined();
+    expect(nodes.g.gaps).toEqual([
+      { capabilityId: 'b', role: 'required', kind: 'member_of', status: 'partial', stale: true },
+    ]);
+  });
+
+  it('reports unassessed when required and critical children are both unassessed', () => {
+    const { nodes } = state(
+      [group('g'), atom('r'), atom('c')],
+      [composition('g', 'r'), composition('g', 'c', { role: 'critical' })],
+    );
+    expect(nodes.g.status).toBe('unassessed');
+  });
+
+  it('ignores alternative children when rolling up status', () => {
+    const { nodes } = state(
+      [group('g'), atom('a'), atom('alt')],
+      [composition('g', 'a'), composition('g', 'alt', { role: 'alternative' })],
+      [solidAt('a'), partialAt('alt')],
+    );
+    expect(nodes.g.status).toBe('solid');
+    expect(nodes.g.gaps).toEqual([
+      { capabilityId: 'alt', role: 'alternative', kind: 'member_of', status: 'partial', stale: false },
+    ]);
+  });
+});
+
+describe('binding-scoped composition edges', () => {
+  it('excludes a scoped group child from the parent rollup under another binding', () => {
+    const capabilities = [group('g'), group('b'), atom('a'), atom('c')];
+    const edges = [
+      composition('g', 'b', { bindingId: 'A' }),
+      composition('b', 'a'),
+      composition('g', 'c'),
+    ];
+    const assessments = [solidAt('c')];
+
+    const underB = state(capabilities, edges, assessments, 'B');
+    expect(underB.nodes.b.status).toBe('unassessed');
+    expect(underB.nodes.g.status).toBe('solid');
+    expect(underB.nodes.g.gaps).toEqual([]);
+
+    const underA = state(capabilities, edges, assessments, 'A');
+    expect(underA.nodes.g.status).toBe('partial');
+    expect(underA.nodes.g.gaps.map((gap) => gap.capabilityId)).toEqual(['b']);
+  });
+});
+
+describe('fresh group staleness', () => {
+  it('keeps fresh solid and partial groups not stale', () => {
+    const solid = state(
+      [group('g'), atom('a')],
+      [composition('g', 'a')],
+      [solidAt('a')],
+    );
+    expect(solid.nodes.g.status).toBe('solid');
+    expect(solid.nodes.g.stale).toBe(false);
+
+    const partial = state(
+      [group('g'), atom('a')],
+      [composition('g', 'a')],
+      [partialAt('a')],
+    );
+    expect(partial.nodes.g.status).toBe('partial');
+    expect(partial.nodes.g.stale).toBe(false);
   });
 });
 
@@ -256,6 +346,19 @@ describe('stale propagation through groups', () => {
     expect(nodes.g.staleChildren).toEqual(['c']);
   });
 
+  it('propagates staleness through nested groups', () => {
+    const { nodes } = state(
+      [group('outer'), group('inner'), atom('a')],
+      [composition('outer', 'inner'), composition('inner', 'a')],
+      [staleAt('a')],
+    );
+    expect(nodes.inner.status).toBe('stale');
+    expect(nodes.inner.baseStatus).toBe('solid');
+    expect(nodes.outer.status).toBe('stale');
+    expect(nodes.outer.baseStatus).toBe('solid');
+    expect(nodes.outer.staleChildren).toEqual(['inner']);
+  });
+
   it('does not mark an unassessed group as stale', () => {
     const { nodes } = state(
       [group('g'), atom('a')],
@@ -279,7 +382,13 @@ describe('atom state shape', () => {
     const { nodes } = state([atom('a')], [], [solidAt('a')]);
     expect(nodes.a.descriptor).toBe('cefr-3');
     expect(nodes.a.assessments).toEqual([
-      { ladderId: 'cefr', descriptor: 'cefr-3', confirmedAt: '2026-05-01T00:00:00.000Z' },
+      {
+        bindingId: 'global',
+        ladderId: 'cefr',
+        descriptor: 'cefr-3',
+        note: null,
+        confirmedAt: '2026-05-01T00:00:00.000Z',
+      },
     ]);
     expect(nodes.a).not.toHaveProperty('rung');
   });

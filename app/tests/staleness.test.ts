@@ -217,6 +217,30 @@ describe('binding fallback', () => {
     expect(global.nodes.a.status).toBe('partial');
   });
 
+  it('falls back per ladder when the binding only assesses a secondary ladder', () => {
+    const multi: CapabilityRecord = {
+      id: 'a',
+      kind: 'atom',
+      title: 'a',
+      staleAfterMonths: null,
+      primaryLadderId: 'cefr',
+      rungs: [
+        { ladderId: 'cefr', pos: 1, descriptor: 'cefr-1' },
+        { ladderId: 'cefr', pos: 2, descriptor: 'cefr-2' },
+        { ladderId: 'cefr', pos: 3, descriptor: 'cefr-3' },
+        { ladderId: 'bloom', pos: 5, descriptor: 'bloom-5' },
+      ],
+    };
+    const assessments = [
+      assessment('a', 3, { bindingId: 'global', ladderId: 'cefr' }),
+      assessment('a', 5, { bindingId: 'ja', ladderId: 'bloom' }),
+    ];
+    const { nodes } = stateOf([multi], assessments, 'ja');
+    expect(nodes.a.status).toBe('solid');
+    expect(nodes.a.assessments.map((view) => view.ladderId)).toEqual(['cefr', 'bloom']);
+    expect(nodes.a.assessments.map((view) => view.bindingId)).toEqual(['global', 'ja']);
+  });
+
   it('keeps a not-applicable atom not applicable even when assessed', () => {
     const capabilities = [atom('a'), group('p')];
     const graph = makeGraph(capabilities, [

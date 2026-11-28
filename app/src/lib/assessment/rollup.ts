@@ -6,6 +6,7 @@ import type {
   BaseStatus,
   CapabilityRecord,
   EdgeRole,
+  GapStatus,
   GapView,
   NodeStateView,
   NodeStatus,
@@ -48,6 +49,7 @@ function effectiveAssessments(
     if (item.bindingId !== binding && item.bindingId !== 'global') continue;
     const perCapability = result.get(item.capabilityId) ?? new Map<string, AssessmentRecord>();
     const existing = perCapability.get(item.ladderId);
+    // Binding rows win per ladder; global is the fallback for each ladder.
     if (!existing || (existing.bindingId === 'global' && item.bindingId === binding)) {
       perCapability.set(item.ladderId, item);
     }
@@ -56,16 +58,33 @@ function effectiveAssessments(
   return result;
 }
 
+function effectiveStatus(state: NodeStateView): NodeStatus {
+  return state.baseStatus ?? state.status;
+}
+
+function gapStatusOf(state: NodeStateView): GapStatus | null {
+  const effective = effectiveStatus(state);
+  return effective === 'unassessed' || effective === 'partial' || effective === 'blocked'
+    ? effective
+    : null;
+}
+
 function assessmentViews(
   capability: CapabilityRecord,
   perCapability: Map<string, AssessmentRecord> | undefined,
 ): AssessmentView[] {
   if (!perCapability) return [];
   return [...perCapability.values()]
-    .sort((a, b) => a.ladderId.localeCompare(b.ladderId))
+    .sort((a, b) => {
+      const primary = (ladderId: string) =>
+        ladderId === capability.primaryLadderId ? 0 : 1;
+      return primary(a.ladderId) - primary(b.ladderId) || a.ladderId.localeCompare(b.ladderId);
+    })
     .map((item) => ({
+      bindingId: item.bindingId,
       ladderId: item.ladderId,
       descriptor: descriptorFor(capability, item.ladderId, item.rung),
+      note: item.note,
       confirmedAt: item.confirmedAt.toISOString(),
     }));
 }
@@ -131,6 +150,7 @@ export function computeState(input: StateInput): StateResult {
         stale,
         confirmedAt: primary.confirmedAt.toISOString(),
         descriptor: descriptorFor(capability, primary.ladderId, primary.rung),
+        note: primary.note,
         assessments: views,
         gaps: [],
       };
@@ -160,52 +180,46 @@ export function computeState(input: StateInput): StateResult {
       (child) => child.edge.role === 'required' || child.edge.role === 'critical',
     );
     const staleRequired = required.filter((child) => child.state.stale);
+    // Group stale_after is inert; staleness comes only from required children.
+    // Stale-solid required children; stale gaps are surfaced in `gaps`.
+    const staleChildren = staleRequired.filter(
+      (child) => effectiveStatus(child.state) === 'solid',
+    );
 
     let status: NodeStatus;
     if (required.length === 0) {
       status = 'unassessed';
-    } else if (!required.some((child) => child.state.status !== 'unassessed')) {
+    } else if (!required.some((child) => effectiveStatus(child.state) !== 'unassessed')) {
       status = 'unassessed';
     } else if (
       children.some(
         (child) =>
-          child.edge.role === 'critical' &&
-          child.state.status !== 'solid' &&
-          child.state.status !== 'stale',
+          child.edge.role === 'critical' && effectiveStatus(child.state) !== 'solid',
       )
     ) {
       status = 'blocked';
-    } else if (
-      required.every(
-        (child) => child.state.status === 'solid' || child.state.status === 'stale',
-      )
-    ) {
+    } else if (required.every((child) => effectiveStatus(child.state) === 'solid')) {
       status = staleRequired.length > 0 ? 'stale' : 'solid';
     } else {
       status = 'partial';
     }
 
-    const stale =
-      status === 'stale' ||
-      ((status === 'solid' || status === 'partial' || status === 'blocked') &&
-        staleRequired.length > 0);
+    const stale = staleRequired.length > 0;
 
     const gaps = children
-      .filter(
-        (child) =>
-          child.state.status === 'unassessed' ||
-          child.state.status === 'partial' ||
-          child.state.status === 'blocked' ||
-          (child.edge.role === 'critical' &&
-            child.state.status !== 'solid' &&
-            child.state.status !== 'stale'),
-      )
-      .map<GapView>((child) => ({
-        capabilityId: child.edge.src,
-        role: child.edge.role,
-        kind: child.edge.kind,
-        status: child.state.status,
-      }))
+      .flatMap<GapView>((child) => {
+        const status = gapStatusOf(child.state);
+        if (status === null) return [];
+        return [
+          {
+            capabilityId: child.edge.src,
+            role: child.edge.role,
+            kind: child.edge.kind,
+            status,
+            stale: child.state.stale,
+          },
+        ];
+      })
       .sort(gapSort);
 
     const view: NodeStateView = {
@@ -214,8 +228,8 @@ export function computeState(input: StateInput): StateResult {
       stale,
       assessments: views,
       gaps,
-      ...(staleRequired.length > 0
-        ? { staleChildren: staleRequired.map((child) => child.edge.src).sort() }
+      ...(staleChildren.length > 0
+        ? { staleChildren: staleChildren.map((child) => child.edge.src).sort() }
         : {}),
     };
     memo.set(id, view);

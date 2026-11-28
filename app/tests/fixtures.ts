@@ -100,6 +100,7 @@ interface AssessmentOptions {
   bindingId?: string;
   ladderId?: string;
   confirmedAt?: Date;
+  note?: string | null;
 }
 
 export function assessment(
@@ -112,6 +113,7 @@ export function assessment(
     bindingId: options.bindingId ?? 'global',
     ladderId: options.ladderId ?? 'cefr',
     rung,
+    note: options.note ?? null,
     confirmedAt: options.confirmedAt ?? new Date('2026-05-01T00:00:00.000Z'),
   };
 }

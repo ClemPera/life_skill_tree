@@ -14,6 +14,8 @@ export type NodeStatus =
 
 export type BaseStatus = 'solid' | 'partial';
 
+export type GapStatus = 'unassessed' | 'partial' | 'blocked';
+
 export interface CapabilityRung {
   ladderId: string;
   pos: number;
@@ -61,6 +63,7 @@ export interface AssessmentRecord {
   bindingId: string;
   ladderId: string;
   rung: number;
+  note: string | null;
   confirmedAt: Date;
 }
 
@@ -71,8 +74,10 @@ export interface Graph {
 }
 
 export interface AssessmentView {
+  bindingId: string;
   ladderId: string;
   descriptor: string;
+  note: string | null;
   confirmedAt: string;
 }
 
@@ -80,7 +85,8 @@ export interface GapView {
   capabilityId: string;
   role: EdgeRole;
   kind: EdgeKind;
-  status: NodeStatus;
+  status: GapStatus;
+  stale: boolean;
 }
 
 export interface NodeStateView {
@@ -89,8 +95,10 @@ export interface NodeStateView {
   stale: boolean;
   confirmedAt?: string;
   descriptor?: string;
+  note?: string | null;
   assessments: AssessmentView[];
   gaps: GapView[];
+  // Stale required children that are otherwise solid; stale partial/blocked required children appear in gaps with stale: true.
   staleChildren?: string[];
 }
 
