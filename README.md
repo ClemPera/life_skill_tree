@@ -30,6 +30,23 @@ Defaults are baked in, so no `.env` is needed. Docker compose reads a root `.env
 (copy `.env.example`), but the pipeline and the app do not: pass `--database-url` or export
 `DATABASE_URL`, and keep the host port in sync if you change `POSTGRES_PORT`.
 
+## Tests
+
+```sh
+cd pipeline && uv run pytest -q     # content tooling and lint rules
+cd app && npm run typecheck
+cd app && npm test                  # unit tests; DB tests skip without a test database
+```
+
+The app's database integration tests create a disposable database from
+`SKILL_TREE_TEST_DATABASE_URL` and drop it afterwards. Point it at any database whose user may
+create databases; the dev database is not used as a fixture:
+
+```sh
+cd app
+SKILL_TREE_TEST_DATABASE_URL='postgresql://skill_tree:skill_tree@127.0.0.1:5432/postgres' npm test
+```
+
 ## Schema ownership
 
 `db/migrations/*.sql` is the single source of truth for DDL. The Python pipeline applies it and
@@ -38,8 +55,8 @@ queries; it does not generate migrations. Keep the two in sync when the schema c
 
 ## Status
 
-Phase 1.0 (foundation) is in place: repo scaffold, schema migration, seed data for seven ladders,
-four bindings, and seven empty regions. Content authoring and the canvas follow in Phases 1.1+.
+Phase 1.0 through 1.4 are in place: foundation, content tooling, the vertical slice, the canvas, and
+the assessment core. Phase 1.5 (assessment-loop UI) is next.
 
 ## Git
 
