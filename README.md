@@ -55,8 +55,8 @@ queries; it does not generate migrations. Keep the two in sync when the schema c
 
 ## Status
 
-Phase 1.0 through 1.4 are in place: foundation, content tooling, the vertical slice, the canvas, and
-the assessment core. Phase 1.5 (assessment-loop UI) is next.
+Phase 1.0 through 1.5 are in place: foundation, content tooling, the vertical slice, the canvas, the
+assessment core, and the assessment-loop UI. Phase 1.6 (review gate: the loop) is next.
 
 ## Git
 
