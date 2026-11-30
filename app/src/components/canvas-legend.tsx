@@ -1,31 +1,35 @@
 import type { CSSProperties } from 'react';
-import { REGIONS, getRegionNodes, type RegionId } from '@/lib/skill-graph';
-
-const REGION_ORDER: RegionId[] = ['language', 'tool'];
+import type { Region } from '@/lib/skill-graph';
 
 export function CanvasLegend({
+  regions,
+  counts,
   onFocusRegion,
 }: {
-  onFocusRegion: (region: RegionId) => void;
+  regions: Region[];
+  counts: Record<string, { assessed: number; total: number }>;
+  onFocusRegion: (regionId: string) => void;
 }) {
   return (
     <div className="canvas-legend">
       <div className="legend-regions" role="group" aria-label="Regions">
-        {REGION_ORDER.map((regionId) => {
-          const region = REGIONS[regionId];
-          const count = getRegionNodes(regionId).length;
+        {regions.map((region) => {
+          const count = counts[region.id] ?? { assessed: 0, total: 0 };
           return (
             <button
-              key={regionId}
+              key={region.id}
               type="button"
               className="legend-region"
               style={{ '--region-ink': region.ink } as CSSProperties}
-              onClick={() => onFocusRegion(regionId)}
-              title={`Focus the ${region.name} region`}
+              onClick={() => onFocusRegion(region.id)}
+              title={`Focus the ${region.name} region. ${count.assessed} of ${count.total} assessed in this context.`}
             >
               <span className="legend-swatch" aria-hidden="true" />
               <span>{region.name}</span>
-              <span className="legend-count">{count}</span>
+              <span className="legend-count">
+                {count.assessed}
+                <span className="legend-count-total">/{count.total}</span>
+              </span>
             </button>
           );
         })}

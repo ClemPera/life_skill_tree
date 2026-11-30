@@ -3,9 +3,10 @@ import { ChevronIcon, FitIcon, MinusIcon, PlusIcon } from './icons';
 export function CanvasToolbar({
   zoom,
   assessedOnly,
-  visibleCount,
+  assessedCount,
   totalCount,
   isLayingOut,
+  refreshing,
   onZoomIn,
   onZoomOut,
   onFit,
@@ -16,9 +17,10 @@ export function CanvasToolbar({
 }: {
   zoom: number;
   assessedOnly: boolean;
-  visibleCount: number;
+  assessedCount: number;
   totalCount: number;
   isLayingOut: boolean;
+  refreshing: boolean;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFit: () => void;
@@ -75,7 +77,7 @@ export function CanvasToolbar({
           </span>
           <span>Assessed path</span>
           <span className="path-toggle-count">
-            {visibleCount}/{totalCount}
+            {assessedCount}/{totalCount}
           </span>
         </button>
       </div>
@@ -85,6 +87,11 @@ export function CanvasToolbar({
           <span className="toolbar-status" role="status">
             <span className="spinner" aria-hidden="true" />
             Laying out
+          </span>
+        ) : refreshing ? (
+          <span className="toolbar-status" role="status">
+            <span className="spinner" aria-hidden="true" />
+            Updating
           </span>
         ) : null}
         <button

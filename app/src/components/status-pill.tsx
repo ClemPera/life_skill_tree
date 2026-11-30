@@ -22,6 +22,15 @@ export function statusLabel(status: NodeStatus): string {
   return STATUS_LABELS[status];
 }
 
+export function MiniStatus({ status }: { status: NodeStatus }) {
+  return (
+    <span className={`mini-status status-${status}`}>
+      <span className="status-dot" aria-hidden="true" />
+      {STATUS_LABELS[status]}
+    </span>
+  );
+}
+
 export function StatusPill({
   status,
   className = '',

@@ -6,31 +6,20 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from 'react';
+import { useSkillData } from '@/lib/api';
 import {
   computeCanvasLayout,
   type CanvasLayout,
   type PositionedNode,
 } from '@/lib/canvas-layout';
 import {
-  BINDINGS,
-  CAPABILITIES,
-  CAPABILITY_BY_ID,
-  EDGES,
-  REGIONS,
-  STATES,
-  getAncestorIds,
-  getChildren,
-  getDescendantIds,
-  getGaps,
+  buildCanvasGraph,
   isAssessed,
-  resolveStates,
-  todayIso,
-  type BindingId,
+  primaryAssessment,
+  regionTotals,
+  type BindingSummary,
   type EdgeKind,
   type NodeState,
-  type NodeStatus,
-  type OverridesByBinding,
-  type RegionId,
 } from '@/lib/skill-graph';
 import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 import { BindingSelector } from './binding-selector';
@@ -43,7 +32,13 @@ import { STATUS_LABELS } from './status-pill';
 const MIN_SCALE = 0.28;
 const MAX_SCALE = 2.2;
 const ZOOM_STEP = 1.18;
-const GROUP_IDS = CAPABILITIES.filter((node) => node.kind === 'group').map((node) => node.id);
+
+const EMPTY_STATE: NodeState = {
+  status: 'unassessed',
+  stale: false,
+  assessments: [],
+  gaps: [],
+};
 
 interface Camera {
   x: number;
@@ -55,13 +50,19 @@ interface EdgePath {
   id: string;
   d: string;
   kind: EdgeKind;
-  region: RegionId;
+  region: string;
   active: boolean;
   dimmed: boolean;
 }
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : 'That change did not go through. Try again.';
 }
 
 function structuralPath(from: PositionedNode, to: PositionedNode): string {
@@ -85,19 +86,51 @@ function relationPath(from: PositionedNode, to: PositionedNode): string {
   return `M ${sx} ${sy} C ${c1} ${sy}, ${c2} ${ty}, ${tx} ${ty}`;
 }
 
+function CanvasSkeleton() {
+  return (
+    <div className="canvas-skeleton" role="status" aria-live="polite">
+      <span className="sr-only">Loading the skill map</span>
+      {[0, 1].map((band) => (
+        <div className="skeleton-band" key={band} aria-hidden="true">
+          <span className="skeleton-band-label" />
+          <div className="skeleton-cards">
+            {[0, 1, 2, 3].map((card) => (
+              <span className="skeleton-card" key={card} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function SkillCanvas() {
-  const [binding, setBinding] = useState<BindingId>('global');
+  const [binding, setBinding] = useState('global');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [assessedOnly, setAssessedOnly] = useState(false);
-  const [overrides, setOverrides] = useState<OverridesByBinding>({});
   const [layout, setLayout] = useState<CanvasLayout | null>(null);
-  const [isLayingOut, setIsLayingOut] = useState(true);
+  const [isLayingOut, setIsLayingOut] = useState(false);
   const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, scale: 1 });
   const [cameraAnimating, setCameraAnimating] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [liveMessage, setLiveMessage] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const data = useSkillData(binding);
+  const { assess, removeAssessment, addBinding, removeBinding, refresh } = data;
+
+  const graph = useMemo(() => (data.graph ? buildCanvasGraph(data.graph) : null), [data.graph]);
+  const states = useMemo(() => data.state?.nodes ?? {}, [data.state]);
+  const regionCounts = useMemo(
+    () => (graph ? regionTotals(graph, data.state?.regions ?? {}) : {}),
+    [graph, data.state],
+  );
+  const regions = useMemo(
+    () => (graph ? graph.regionOrder.map((id) => graph.regions[id]) : []),
+    [graph],
+  );
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef(camera);
@@ -116,54 +149,57 @@ export function SkillCanvas() {
   const animationTimer = useRef<number | null>(null);
 
   const reduceMotion = usePrefersReducedMotion();
-  const bindingMeta = BINDINGS.find((item) => item.id === binding) ?? BINDINGS[0];
-  const states = useMemo(() => resolveStates(binding, overrides), [binding, overrides]);
 
   const hiddenIds = useMemo(() => {
     const hidden = new Set<string>();
+    if (!graph) return hidden;
     for (const groupId of collapsed) {
-      for (const id of getDescendantIds(groupId)) hidden.add(id);
+      for (const id of graph.descendantsOf(groupId)) hidden.add(id);
     }
     return hidden;
-  }, [collapsed]);
+  }, [collapsed, graph]);
 
   const shapeNodes = useMemo(
-    () => CAPABILITIES.filter((node) => !hiddenIds.has(node.id)),
-    [hiddenIds],
+    () => (graph ? graph.nodes.filter((node) => !hiddenIds.has(node.id)) : []),
+    [graph, hiddenIds],
+  );
+  const shapeEdges = useMemo(
+    () =>
+      graph
+        ? graph.edges.filter((edge) => !hiddenIds.has(edge.src) && !hiddenIds.has(edge.dst))
+        : [],
+    [graph, hiddenIds],
   );
   const shapeKey = useMemo(
-    () => shapeNodes.map((node) => node.id).sort().join('|'),
-    [shapeNodes],
-  );
-  const visibleEdges = useMemo(
-    () => EDGES.filter((edge) => !hiddenIds.has(edge.src) && !hiddenIds.has(edge.dst)),
-    [hiddenIds],
+    () =>
+      `${shapeNodes.map((node) => node.id).sort().join('|')}::${shapeEdges
+        .map((edge) => edge.id)
+        .sort()
+        .join('|')}`,
+    [shapeNodes, shapeEdges],
   );
 
   const assessedSet = useMemo(() => {
     if (!assessedOnly) return new Set(shapeNodes.map((node) => node.id));
     const keep = new Set<string>();
-    const addWithAncestors = (id: string) => {
-      keep.add(id);
-      for (const ancestorId of getAncestorIds(id)) {
-        if (!hiddenIds.has(ancestorId)) keep.add(ancestorId);
-      }
-    };
+    if (!graph) return keep;
     for (const node of shapeNodes) {
-      if (isAssessed(states[node.id]?.status ?? 'unassessed')) {
-        addWithAncestors(node.id);
+      if (!isAssessed(states[node.id]?.status ?? 'unassessed')) continue;
+      keep.add(node.id);
+      for (const ancestorId of graph.ancestorsOf(node.id)) {
+        if (!hiddenIds.has(ancestorId)) keep.add(ancestorId);
       }
     }
     for (const node of shapeNodes) {
       if ((states[node.id]?.status ?? 'unassessed') !== 'blocked') continue;
-      for (const edge of getChildren(node.id)) {
+      for (const edge of graph.children[node.id] ?? []) {
         if (edge.role !== 'critical') continue;
         if ((states[edge.src]?.status ?? 'unassessed') !== 'unassessed') continue;
         if (!hiddenIds.has(edge.src)) keep.add(edge.src);
       }
     }
     return keep;
-  }, [assessedOnly, shapeNodes, states, hiddenIds]);
+  }, [assessedOnly, shapeNodes, states, hiddenIds, graph]);
 
   const filteredNodes = useMemo(
     () => shapeNodes.filter((node) => assessedSet.has(node.id)),
@@ -173,19 +209,22 @@ export function SkillCanvas() {
     () => new Set(filteredNodes.map((node) => node.id)),
     [filteredNodes],
   );
-  const filteredEdges = useMemo(
+  const assessedCount = useMemo(
     () =>
-      visibleEdges.filter(
-        (edge) => filteredNodeIds.has(edge.src) && filteredNodeIds.has(edge.dst),
-      ),
-    [visibleEdges, filteredNodeIds],
+      graph
+        ? graph.nodes.filter((node) => isAssessed(states[node.id]?.status ?? 'unassessed'))
+            .length
+        : 0,
+    [graph, states],
+  );
+  const filteredEdges = useMemo(
+    () => shapeEdges.filter((edge) => filteredNodeIds.has(edge.src) && filteredNodeIds.has(edge.dst)),
+    [shapeEdges, filteredNodeIds],
   );
   const visibleBands = useMemo(
     () =>
       layout
-        ? layout.bands.filter((band) =>
-            band.nodeIds.some((id) => filteredNodeIds.has(id)),
-          )
+        ? layout.bands.filter((band) => band.nodeIds.some((id) => filteredNodeIds.has(id)))
         : [],
     [layout, filteredNodeIds],
   );
@@ -198,7 +237,21 @@ export function SkillCanvas() {
   }, [layout, filteredNodes]);
 
   const activeId = hoveredId ?? selectedId;
-  const allCollapsed = GROUP_IDS.every((id) => collapsed.has(id));
+  const allCollapsed = useMemo(
+    () => (graph ? graph.groupIds.length > 0 && graph.groupIds.every((id) => collapsed.has(id)) : false),
+    [graph, collapsed],
+  );
+
+  const currentBinding = useMemo<BindingSummary>(
+    () =>
+      data.bindings.find((item) => item.id === binding) ?? {
+        id: binding,
+        label: binding === 'global' ? 'Global' : binding,
+        kind: 'global',
+        active: true,
+      },
+    [data.bindings, binding],
+  );
 
   const edgePaths = useMemo<EdgePath[]>(() => {
     if (!layout) return [];
@@ -270,10 +323,7 @@ export function SkillCanvas() {
   );
 
   const fitWorld = useCallback(
-    (
-      target: { x: number; y: number; width: number; height: number },
-      animate: boolean,
-    ) => {
+    (target: { x: number; y: number; width: number; height: number }, animate: boolean) => {
       const viewport = viewportRef.current;
       if (!viewport) return;
       userAdjusted.current = false;
@@ -367,20 +417,26 @@ export function SkillCanvas() {
   );
 
   useEffect(() => {
-    let cancelled = false;
+    if (!graph || shapeNodes.length === 0) {
+      setLayout(null);
+      setIsLayingOut(false);
+      return;
+    }
     const cached = layoutCache.current.get(shapeKey);
     if (cached) {
       setLayout(cached);
       setIsLayingOut(false);
-      return () => {
-        cancelled = true;
-      };
+      return;
     }
+    let cancelled = false;
     setIsLayingOut(true);
-    const ids = new Set(shapeNodes.map((node) => node.id));
     (async () => {
       try {
-        const result = await computeCanvasLayout(ids);
+        const result = await computeCanvasLayout({
+          nodes: shapeNodes,
+          edges: shapeEdges,
+          regionOrder: graph.regionOrder,
+        });
         if (cancelled) return;
         layoutCache.current.set(shapeKey, result);
         setLayout(result);
@@ -395,7 +451,7 @@ export function SkillCanvas() {
     return () => {
       cancelled = true;
     };
-  }, [shapeKey, shapeNodes]);
+  }, [graph, shapeKey, shapeNodes, shapeEdges]);
 
   useEffect(() => {
     if (!layout || !fitOnNextLayout.current) return;
@@ -491,13 +547,13 @@ export function SkillCanvas() {
     (id: string) => {
       setSelectedId(id);
       ensureNodeVisible(id);
-      const node = CAPABILITY_BY_ID[id];
+      const node = graph?.byId[id];
       const state = states[id];
       if (node && state) {
         announce(`${node.title}. ${STATUS_LABELS[state.status]}.`);
       }
     },
-    [ensureNodeVisible, states, announce],
+    [graph, ensureNodeVisible, states, announce],
   );
 
   const onClear = useCallback(() => {
@@ -505,18 +561,16 @@ export function SkillCanvas() {
     setSelectedId(null);
     if (!id) return;
     window.requestAnimationFrame(() => {
-      document
-        .querySelector<HTMLButtonElement>(`#node-${id} .node-main`)
-        ?.focus();
+      document.querySelector<HTMLButtonElement>(`#node-${id} .node-main`)?.focus();
     });
   }, [selectedId]);
 
   const onToggleCollapse = useCallback(
     (id: string) => {
       const collapsing = !collapsed.has(id);
-      const title = CAPABILITY_BY_ID[id]?.title ?? id;
-      if (collapsing) {
-        const descendants = getDescendantIds(id);
+      const title = graph?.byId[id]?.title ?? id;
+      if (collapsing && graph) {
+        const descendants = graph.descendantsOf(id);
         if (selectedId && descendants.has(selectedId)) setSelectedId(null);
       }
       setCollapsed((prev) => {
@@ -527,30 +581,30 @@ export function SkillCanvas() {
       });
       announce(`${collapsing ? 'Collapsed' : 'Expanded'} ${title}.`);
     },
-    [collapsed, selectedId, announce],
+    [collapsed, selectedId, graph, announce],
   );
 
   const onActivate = useCallback(
     (id: string) => {
-      const node = CAPABILITY_BY_ID[id];
+      const node = graph?.byId[id];
       if (!node) return;
       setSelectedId(id);
       ensureNodeVisible(id);
       if (node.kind === 'group') {
-        const collapsing = !collapsed.has(id);
-        setCollapsed((prev) => {
-          const next = new Set(prev);
-          if (collapsing) next.add(id);
-          else next.delete(id);
-          return next;
-        });
-        announce(`${collapsing ? 'Collapsed' : 'Expanded'} ${node.title}.`);
+        if (collapsed.has(id)) {
+          setCollapsed((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+          announce(`Opened ${node.title}.`);
+        }
         return;
       }
       const state = states[id];
       if (state) announce(`${node.title}. ${STATUS_LABELS[state.status]}.`);
     },
-    [collapsed, ensureNodeVisible, states, announce],
+    [graph, collapsed, ensureNodeVisible, states, announce],
   );
 
   const expandAll = useCallback(() => {
@@ -564,15 +618,16 @@ export function SkillCanvas() {
   }, [collapsed, fitVisible, announce]);
 
   const collapseAll = useCallback(() => {
+    if (!graph) return;
     if (allCollapsed) {
       fitVisible();
       return;
     }
-    setCollapsed(new Set(GROUP_IDS));
+    setCollapsed(new Set(graph.groupIds));
     fitOnNextLayout.current = true;
-    if (selectedId && !GROUP_IDS.includes(selectedId)) setSelectedId(null);
+    if (selectedId && !graph.groupIds.includes(selectedId)) setSelectedId(null);
     announce('All groups collapsed.');
-  }, [allCollapsed, fitVisible, selectedId, announce]);
+  }, [graph, allCollapsed, fitVisible, selectedId, announce]);
 
   const onToggleAssessedOnly = useCallback(() => {
     const next = !assessedOnly;
@@ -581,56 +636,67 @@ export function SkillCanvas() {
     window.requestAnimationFrame(() => fitVisibleRef.current(true));
   }, [assessedOnly, announce]);
 
-  const onBindingChange = useCallback(
-    (next: BindingId) => {
-      setBinding(next);
-      const meta = BINDINGS.find((item) => item.id === next);
-      announce(`Context changed to ${meta?.label ?? next}.`);
+  const chooseBinding = useCallback(
+    async (target: BindingSummary) => {
+      setActionError(null);
+      if (target.active) {
+        if (target.id !== binding) {
+          setBinding(target.id);
+          announce(`Context changed to ${target.label}.`);
+        }
+        return;
+      }
+      try {
+        await addBinding(target.id);
+        setBinding(target.id);
+        announce(`Added the ${target.label} context.`);
+      } catch (error) {
+        setActionError(errorText(error));
+      }
     },
-    [announce],
+    [binding, addBinding, announce],
+  );
+
+  const handleRemoveBinding = useCallback(
+    async (target: BindingSummary) => {
+      if (target.id === 'global') return;
+      setActionError(null);
+      if (target.id === binding) setBinding('global');
+      try {
+        await removeBinding(target.id);
+        announce(`Removed the ${target.label} context. Back to Global.`);
+      } catch (error) {
+        setActionError(errorText(error));
+      }
+    },
+    [binding, removeBinding, announce],
   );
 
   const onReconfirm = useCallback(
-    (id: string) => {
-      const base = STATES[binding][id];
-      const current = states[id];
-      if (!base || !current || current.status !== 'stale') return;
-      const today = todayIso();
-      const nextStatus: NodeStatus = base.baseStatus ?? 'solid';
-      const draft: OverridesByBinding = {
-        ...overrides,
-        [binding]: {
-          ...(overrides[binding] ?? {}),
-          [id]: { status: nextStatus, confirmedAt: today },
-        },
-      };
-      for (const ancestorId of getAncestorIds(id)) {
-        const ancestorBase = STATES[binding][ancestorId];
-        if (!ancestorBase || ancestorBase.status !== 'stale') continue;
-        const draftStates = resolveStates(binding, draft);
-        const stillStale = getChildren(ancestorId).some(
-          (edge) =>
-            (edge.role === 'required' || edge.role === 'critical') &&
-            draftStates[edge.src]?.status === 'stale',
-        );
-        if (stillStale) continue;
-        draft[binding] = {
-          ...(draft[binding] ?? {}),
-          [ancestorId]: {
-            status: ancestorBase.baseStatus ?? 'partial',
-            confirmedAt: today,
-          },
-        };
+    async (id: string) => {
+      const node = graph?.byId[id];
+      const state = states[id];
+      if (!node || !state) return;
+      const assessment = primaryAssessment(node, state, binding) ?? state.assessments[0];
+      if (!assessment) return;
+      try {
+        await assess({
+          capabilityId: id,
+          bindingId: assessment.bindingId,
+          ladderId: assessment.ladderId,
+          descriptor: assessment.descriptor,
+          note: assessment.note ?? null,
+        });
+        announce(`${node.title} re-confirmed today.`);
+      } catch {
+        // The error is surfaced by the inspector and the canvas banner.
       }
-      setOverrides(draft);
-      const title = CAPABILITY_BY_ID[id]?.title ?? id;
-      announce(`${title} re-confirmed today. ${STATUS_LABELS[nextStatus]}.`);
     },
-    [binding, states, overrides, announce],
+    [graph, states, assess, announce, binding],
   );
 
   const focusRegion = useCallback(
-    (regionId: RegionId) => {
+    (regionId: string) => {
       const band = visibleBands.find((item) => item.region === regionId);
       if (!band) return;
       fitWorld(
@@ -642,15 +708,17 @@ export function SkillCanvas() {
         },
         true,
       );
-      announce(`Focused the ${REGIONS[regionId].name} region.`);
+      announce(`Focused the ${graph?.regions[regionId]?.name ?? regionId} region.`);
     },
-    [visibleBands, fitWorld, announce],
+    [visibleBands, fitWorld, announce, graph],
   );
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     const target = event.target as HTMLElement;
-    if (target.closest('button, a, input, [data-canvas-interactive]')) return;
+    if (target.closest('button, a, input, label, select, textarea, [data-canvas-interactive]')) {
+      return;
+    }
     const viewport = viewportRef.current;
     if (!viewport) return;
     cancelCameraAnimation();
@@ -718,6 +786,10 @@ export function SkillCanvas() {
     }
   };
 
+  const showSkeleton = data.loading || (graph !== null && layout === null);
+  const loadError = !data.loading && !graph ? data.error : null;
+  const bannerError = graph ? data.error ?? actionError : null;
+
   return (
     <main className="app">
       <header className="masthead">
@@ -734,7 +806,17 @@ export function SkillCanvas() {
         </div>
         <div className="masthead-context">
           <span className="masthead-label">Context</span>
-          <BindingSelector value={binding} onChange={onBindingChange} />
+          <BindingSelector
+            value={binding}
+            bindings={data.bindings}
+            onChoose={chooseBinding}
+            onRemove={handleRemoveBinding}
+          />
+          {actionError ? (
+            <p className="masthead-error" role="alert">
+              {actionError}
+            </p>
+          ) : null}
         </div>
       </header>
 
@@ -743,9 +825,10 @@ export function SkillCanvas() {
           <CanvasToolbar
             zoom={camera.scale}
             assessedOnly={assessedOnly}
-            visibleCount={filteredNodeIds.size}
-            totalCount={CAPABILITIES.length}
+            assessedCount={assessedCount}
+            totalCount={graph?.nodes.length ?? 0}
             isLayingOut={isLayingOut}
+            refreshing={data.refreshing}
             onZoomIn={() => zoomBy(ZOOM_STEP)}
             onZoomOut={() => zoomBy(1 / ZOOM_STEP)}
             onFit={fitVisible}
@@ -754,6 +837,22 @@ export function SkillCanvas() {
             onCollapseAll={collapseAll}
             allCollapsed={allCollapsed}
           />
+
+          {bannerError ? (
+            <div className="canvas-banner" role="alert">
+              <span>{bannerError}</span>
+              <button
+                type="button"
+                className="text-button text-button-small"
+                onClick={() => {
+                  setActionError(null);
+                  void refresh();
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          ) : null}
 
           <div
             className={`canvas-viewport ${isDragging ? 'is-dragging' : ''}`}
@@ -770,12 +869,22 @@ export function SkillCanvas() {
           >
             <div className="canvas-vignette" aria-hidden="true" />
 
-            {!layout ? (
-              <div className="canvas-loading" role="status">
-                <span className="spinner" aria-hidden="true" />
-                Laying out the map
+            {showSkeleton ? (
+              <CanvasSkeleton />
+            ) : loadError ? (
+              <div className="canvas-empty" role="alert">
+                <span className="canvas-empty-kicker">Could not load</span>
+                <p className="canvas-empty-title">The map did not arrive.</p>
+                <p className="canvas-empty-copy">{loadError}</p>
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() => void refresh()}
+                >
+                  Retry
+                </button>
               </div>
-            ) : (
+            ) : layout ? (
               <div
                 className={`canvas-world ${cameraAnimating ? 'is-animating' : ''}`}
                 style={{
@@ -785,7 +894,8 @@ export function SkillCanvas() {
                 }}
               >
                 {visibleBands.map((band) => {
-                  const region = REGIONS[band.region];
+                  const region = graph?.regions[band.region];
+                  if (!region) return null;
                   const count = band.nodeIds.filter((id) => filteredNodeIds.has(id)).length;
                   return (
                     <div
@@ -851,7 +961,7 @@ export function SkillCanvas() {
                         .join(' ')}
                       style={
                         {
-                          '--edge-color': REGIONS[edge.region].ink,
+                          '--edge-color': graph?.regions[edge.region]?.ink ?? '#9a8f81',
                         } as CSSProperties
                       }
                       markerEnd={
@@ -864,22 +974,22 @@ export function SkillCanvas() {
                 </svg>
 
                 {positionedNodes.map((positioned) => {
-                  const state =
-                    states[positioned.node.id] ?? ({ status: 'unassessed' } as NodeState);
+                  const state = states[positioned.node.id] ?? EMPTY_STATE;
                   const gaps =
-                    positioned.node.kind === 'group'
-                      ? getGaps(positioned.node.id, states)
-                      : [];
+                    positioned.node.kind === 'group' ? states[positioned.node.id]?.gaps ?? [] : [];
                   const descendantCount =
-                    positioned.node.kind === 'group'
-                      ? getDescendantIds(positioned.node.id).size
+                    positioned.node.kind === 'group' && graph
+                      ? graph.descendantsOf(positioned.node.id).size
                       : 0;
+                  const region = graph?.regions[positioned.node.region];
+                  if (!region) return null;
                   return (
                     <CanvasNode
                       key={positioned.node.id}
                       positioned={positioned}
                       state={state}
                       gaps={gaps}
+                      region={region}
                       selected={selectedId === positioned.node.id}
                       collapsed={collapsed.has(positioned.node.id)}
                       descendantCount={descendantCount}
@@ -891,38 +1001,47 @@ export function SkillCanvas() {
                   );
                 })}
               </div>
-            )}
+            ) : null}
 
-            {assessedOnly && filteredNodes.length === 0 && layout ? (
+            {assessedOnly && layout && filteredNodes.length === 0 ? (
               <div className="canvas-empty" role="status">
                 <span className="canvas-empty-kicker">Assessed path</span>
                 <p className="canvas-empty-title">Nothing assessed here yet.</p>
                 <p className="canvas-empty-copy">
-                  This context has no confirmed capabilities to show. Turn the filter off to
-                  see the whole map.
+                  This context has no confirmed capabilities to show. Turn the filter off to see
+                  the whole map.
                 </p>
-                <button
-                  type="button"
-                  className="primary-button"
-                  onClick={onToggleAssessedOnly}
-                >
+                <button type="button" className="primary-button" onClick={onToggleAssessedOnly}>
                   Show the full map
                 </button>
               </div>
             ) : null}
           </div>
 
-          <CanvasLegend onFocusRegion={focusRegion} />
+          {graph ? <CanvasLegend regions={regions} counts={regionCounts} onFocusRegion={focusRegion} /> : null}
         </section>
 
-        <Inspector
-          selectedId={selectedId}
-          binding={bindingMeta}
-          states={states}
-          onSelect={onSelect}
-          onReconfirm={onReconfirm}
-          onClear={onClear}
-        />
+        {graph ? (
+          <Inspector
+            graph={graph}
+            states={states}
+            binding={currentBinding}
+            bindings={data.bindings}
+            selectedId={selectedId}
+            onSelect={onSelect}
+            onAssess={assess}
+            onRemove={removeAssessment}
+            onReconfirm={onReconfirm}
+            onChooseBinding={chooseBinding}
+            onClear={onClear}
+          />
+        ) : (
+          <aside className="inspector" aria-label="Capability details">
+            <div className="inspector-scroll">
+              <p className="inspector-copy">Loading this context.</p>
+            </div>
+          </aside>
+        )}
       </div>
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">

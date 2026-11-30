@@ -1,14 +1,6 @@
 import ELK from 'elkjs/lib/elk.bundled.js';
 import type { ELK as ElkInstance, ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api';
-import {
-  CAPABILITY_BY_ID,
-  EDGES,
-  REGIONS,
-  getParents,
-  getRegionNodes,
-  type CapabilityNode,
-  type RegionId,
-} from './skill-graph';
+import type { CanvasEdge, CapabilityNode, EdgeKind } from './skill-graph';
 
 export const NODE_WIDTH = 232;
 export const NODE_HEIGHT = 80;
@@ -18,6 +10,8 @@ export const GROUP_HEIGHT = 86;
 const BAND_PADDING = 16;
 const BAND_HEADER = 42;
 const REGION_GAP = 52;
+const LAYOUT_TIMEOUT_MS = 2200;
+const COMPOSITION_KINDS = new Set<EdgeKind>(['part_of', 'member_of']);
 
 export interface PositionedNode {
   node: CapabilityNode;
@@ -28,7 +22,7 @@ export interface PositionedNode {
 }
 
 export interface RegionBand {
-  region: RegionId;
+  region: string;
   x: number;
   y: number;
   width: number;
@@ -43,15 +37,18 @@ export interface CanvasLayout {
   height: number;
 }
 
+export interface CanvasLayoutInput {
+  nodes: CapabilityNode[];
+  edges: CanvasEdge[];
+  regionOrder: string[];
+}
+
 interface RegionLayout {
-  region: RegionId;
+  region: string;
   nodes: PositionedNode[];
   width: number;
   height: number;
 }
-
-const REGION_ORDER: RegionId[] = ['language', 'tool'];
-const LAYOUT_TIMEOUT_MS = 2200;
 
 let elkInstance: ElkInstance | null = null;
 
@@ -83,37 +80,34 @@ function nodeSize(node: CapabilityNode): { width: number; height: number } {
 }
 
 async function layoutRegion(
-  region: RegionId,
-  visibleIds: Set<string>,
+  region: string,
+  nodes: CapabilityNode[],
+  edges: CanvasEdge[],
 ): Promise<RegionLayout> {
-  const elk = getElk();
-  const regionNodes = getRegionNodes(region).filter((node) => visibleIds.has(node.id));
-  if (regionNodes.length === 0) {
-    return { region, nodes: [], width: 0, height: 0 };
-  }
+  if (nodes.length === 0) return { region, nodes: [], width: 0, height: 0 };
 
-  const ids = new Set(regionNodes.map((node) => node.id));
+  const ids = new Set(nodes.map((node) => node.id));
   const rootId = `__root_${region}`;
-  const children: ElkNode[] = regionNodes.map((node) => {
+  const children: ElkNode[] = nodes.map((node) => {
     const size = nodeSize(node);
     return { id: node.id, width: size.width, height: size.height };
   });
   children.push({ id: rootId, width: 1, height: 1 });
 
   const layoutEdges: ElkExtendedEdge[] = [];
-  for (const item of EDGES) {
-    if (item.kind !== 'part_of' && item.kind !== 'member_of') continue;
-    if (!ids.has(item.src) || !ids.has(item.dst)) continue;
+  const hasParent = new Set<string>();
+  for (const edge of edges) {
+    if (!ids.has(edge.src) || !ids.has(edge.dst)) continue;
+    hasParent.add(edge.src);
     layoutEdges.push({
-      id: `__layout_${item.id}`,
-      sources: [item.dst],
-      targets: [item.src],
+      id: `__layout_${edge.id}`,
+      sources: [edge.dst],
+      targets: [edge.src],
     });
   }
 
-  for (const node of regionNodes) {
-    const hasParentInRegion = getParents(node.id).some((item) => ids.has(item.dst));
-    if (hasParentInRegion) continue;
+  for (const node of nodes) {
+    if (hasParent.has(node.id)) continue;
     layoutEdges.push({
       id: `__root_edge_${region}_${node.id}`,
       sources: [rootId],
@@ -140,7 +134,7 @@ async function layoutRegion(
     edges: layoutEdges,
   };
 
-  const result = await withTimeout(elk.layout(graph), LAYOUT_TIMEOUT_MS);
+  const result = await withTimeout(getElk().layout(graph), LAYOUT_TIMEOUT_MS);
   const resultChildren = result.children ?? [];
 
   let minX = Number.POSITIVE_INFINITY;
@@ -164,10 +158,11 @@ async function layoutRegion(
     return { region, nodes: [], width: 0, height: 0 };
   }
 
+  const byId = new Map(nodes.map((node) => [node.id, node]));
   const positioned: PositionedNode[] = [];
   for (const child of resultChildren) {
     if (child.id === rootId) continue;
-    const node = CAPABILITY_BY_ID[child.id];
+    const node = byId.get(child.id);
     if (!node) continue;
     positioned.push({
       node,
@@ -178,21 +173,16 @@ async function layoutRegion(
     });
   }
 
-  return {
-    region,
-    nodes: positioned,
-    width: maxX - minX,
-    height: maxY - minY,
-  };
+  return { region, nodes: positioned, width: maxX - minX, height: maxY - minY };
 }
 
-function fallbackLayout(visibleIds: Set<string>): CanvasLayout {
+function fallbackLayout(input: CanvasLayoutInput): CanvasLayout {
   const nodes: Record<string, PositionedNode> = {};
   const bands: RegionBand[] = [];
   let cursorX = 0;
 
-  for (const region of REGION_ORDER) {
-    const regionNodes = getRegionNodes(region).filter((node) => visibleIds.has(node.id));
+  for (const region of input.regionOrder) {
+    const regionNodes = input.nodes.filter((node) => node.region === region);
     if (regionNodes.length === 0) continue;
     const columns = 3;
     let maxX = 0;
@@ -236,11 +226,21 @@ function fallbackLayout(visibleIds: Set<string>): CanvasLayout {
   };
 }
 
-export async function computeCanvasLayout(visibleIds: Set<string>): Promise<CanvasLayout> {
+export async function computeCanvasLayout(input: CanvasLayoutInput): Promise<CanvasLayout> {
   try {
-    const regionLayouts = await Promise.all(
-      REGION_ORDER.map((region) => layoutRegion(region, visibleIds)),
+    const structuralEdges = input.edges.filter((edge) =>
+      COMPOSITION_KINDS.has(edge.kind),
     );
+    const regionLayouts = await Promise.all(
+      input.regionOrder.map((region) =>
+        layoutRegion(
+          region,
+          input.nodes.filter((node) => node.region === region),
+          structuralEdges,
+        ),
+      ),
+    );
+
     const nodes: Record<string, PositionedNode> = {};
     const bands: RegionBand[] = [];
     let cursorX = 0;
@@ -274,16 +274,12 @@ export async function computeCanvasLayout(visibleIds: Set<string>): Promise<Canv
       height: Math.max(0, ...bands.map((band) => band.height)),
     };
 
-    if (visibleIds.size > 0 && Object.keys(nodes).length === 0) {
-      return fallbackLayout(visibleIds);
+    if (input.nodes.length > 0 && Object.keys(nodes).length === 0) {
+      return fallbackLayout(input);
     }
 
     return result;
   } catch {
-    return fallbackLayout(visibleIds);
+    return fallbackLayout(input);
   }
-}
-
-export function regionInk(region: RegionId): string {
-  return REGIONS[region].ink;
 }

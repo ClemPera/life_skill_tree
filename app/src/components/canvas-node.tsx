@@ -1,18 +1,18 @@
 import type { CSSProperties } from 'react';
 import type { PositionedNode } from '@/lib/canvas-layout';
 import {
-  REGIONS,
   formatConfirmed,
   type CapabilityNode,
-  type Gap,
+  type GapView,
   type NodeState,
+  type Region,
 } from '@/lib/skill-graph';
 import { StatusPill, STATUS_LABELS } from './status-pill';
 import { ChevronIcon, RefreshIcon } from './icons';
 
-function gapSummary(gaps: Gap[]): { text: string; critical: boolean } | null {
+function gapSummary(gaps: GapView[]): { text: string; critical: boolean } | null {
   if (gaps.length === 0) return null;
-  const count = (role: string) => gaps.filter((gap) => gap.edge.role === role).length;
+  const count = (role: string) => gaps.filter((gap) => gap.role === role).length;
   const critical = count('critical');
   if (critical > 0) {
     return { text: `${critical} critical ${critical === 1 ? 'gap' : 'gaps'}`, critical: true };
@@ -28,23 +28,19 @@ function gapSummary(gaps: Gap[]): { text: string; critical: boolean } | null {
 function ariaLabel(
   node: CapabilityNode,
   state: NodeState,
-  gaps: Gap[],
+  region: Region,
+  gaps: GapView[],
   collapsed: boolean,
   descendantCount: number,
 ): string {
   const kind = node.kind === 'group' ? 'Group' : 'Capability';
   const parts = [
     `${node.title}.`,
-    `${kind} in ${REGIONS[node.region].name}.`,
+    `${kind} in ${region.name}.`,
     `Status: ${STATUS_LABELS[state.status]}.`,
   ];
   const confirmed = formatConfirmed(state.confirmedAt);
-  if (state.status === 'stale' && confirmed) {
-    parts.push(`Last confirmed ${confirmed}.`);
-  }
-  if (state.status === 'not_applicable' && state.note) {
-    parts.push(state.note);
-  }
+  if (state.stale && confirmed) parts.push(`Last confirmed ${confirmed}.`);
   if (node.kind === 'group') {
     if (collapsed) parts.push(`${descendantCount} descendants hidden.`);
     if (gaps.length > 0) {
@@ -58,6 +54,7 @@ export function CanvasNode({
   positioned,
   state,
   gaps,
+  region,
   selected,
   collapsed,
   descendantCount,
@@ -68,7 +65,8 @@ export function CanvasNode({
 }: {
   positioned: PositionedNode;
   state: NodeState;
-  gaps: Gap[];
+  gaps: GapView[];
+  region: Region;
   selected: boolean;
   collapsed: boolean;
   descendantCount: number;
@@ -78,7 +76,6 @@ export function CanvasNode({
   onHover: (id: string | null) => void;
 }) {
   const node = positioned.node;
-  const region = REGIONS[node.region];
   const isGroup = node.kind === 'group';
   const hasChildren = isGroup && descendantCount > 0;
   const confirmed = formatConfirmed(state.confirmedAt);
@@ -118,18 +115,22 @@ export function CanvasNode({
         onClick={() => onActivate(node.id)}
         onFocus={() => onHover(node.id)}
         onBlur={() => onHover(null)}
-        aria-label={ariaLabel(node, state, gaps, collapsed, descendantCount)}
+        aria-label={ariaLabel(node, state, region, gaps, collapsed, descendantCount)}
       >
         <span className="node-kicker">
-          {state.status === 'stale' && confirmed ? (
+          {state.stale && confirmed ? (
             <span className="node-confirmed">Last confirmed {confirmed}</span>
           ) : (
             <>
               <span>{region.name}</span>
-              <span className="node-kicker-sep" aria-hidden="true">
-                ·
-              </span>
-              <span>{node.ladder}</span>
+              {node.ladder ? (
+                <>
+                  <span className="node-kicker-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <span>{node.ladder}</span>
+                </>
+              ) : null}
             </>
           )}
         </span>
@@ -165,7 +166,7 @@ export function CanvasNode({
         </button>
       ) : null}
 
-      {state.status === 'stale' && !isGroup ? (
+      {state.stale && !isGroup ? (
         <button
           type="button"
           className="node-reconfirm"

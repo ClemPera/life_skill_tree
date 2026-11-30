@@ -1,689 +1,319 @@
-export type BindingId = 'global' | 'ja' | 'ru' | 'guitar';
-export type RegionId = 'language' | 'tool';
-export type NodeKind = 'atom' | 'group';
-export type NodeStatus =
-  | 'solid'
-  | 'partial'
-  | 'blocked'
-  | 'unassessed'
-  | 'stale'
-  | 'not_applicable';
-export type AssessedStatus = Exclude<NodeStatus, 'unassessed' | 'not_applicable'>;
-export type EdgeKind = 'part_of' | 'member_of' | 'specializes' | 'requires' | 'suggests';
-export type EdgeRole = 'required' | 'optional' | 'alternative' | 'critical';
+import type {
+  AssessmentPayload,
+  AssessmentView,
+  BindingSummary,
+  DeleteAssessmentInput,
+  DeleteAssessmentResult,
+  EdgeKind,
+  EdgeRole,
+  GapStatus,
+  GapView,
+  GraphPayload,
+  NodeState,
+  NodeStatus,
+  PutAssessmentInput,
+  StatePayload,
+} from './api/types';
 
-export interface Binding {
-  id: BindingId;
-  label: string;
-  native: string;
-  description: string;
-  color: string;
-}
+export type {
+  AssessmentPayload,
+  AssessmentView,
+  BindingSummary,
+  DeleteAssessmentInput,
+  DeleteAssessmentResult,
+  EdgeKind,
+  EdgeRole,
+  GapStatus,
+  GapView,
+  GraphPayload,
+  NodeState,
+  NodeStatus,
+  PutAssessmentInput,
+  StatePayload,
+};
+
+export type NodeKind = 'atom' | 'group';
+export type RegionCounts = StatePayload['regions'];
 
 export interface Region {
-  id: RegionId;
+  id: string;
   name: string;
   color: string;
   ink: string;
   wash: string;
 }
 
+export interface Ladder {
+  id: string;
+  name: string;
+  family: string;
+}
+
 export interface CapabilityNode {
   id: string;
   kind: NodeKind;
   title: string;
-  region: RegionId;
+  region: string;
   ladder: string;
   summary?: string;
+  primaryLadderId: string | null;
+  rungs: { ladderId: string; descriptor: string }[];
 }
 
-export interface CapabilityEdge {
+export interface CanvasEdge {
   id: string;
   src: string;
   dst: string;
   kind: EdgeKind;
   role: EdgeRole;
-  bindingId: BindingId | null;
+  bindingId: string | null;
 }
 
-export interface NodeState {
-  status: NodeStatus;
-  /** Status to show after a stale node is re-confirmed. */
-  baseStatus?: AssessedStatus;
-  confirmedAt?: string;
-  descriptor?: string;
-  note?: string;
+export interface CanvasGraph {
+  nodes: CapabilityNode[];
+  byId: Record<string, CapabilityNode>;
+  edges: CanvasEdge[];
+  regions: Record<string, Region>;
+  regionOrder: string[];
+  ladders: Record<string, Ladder>;
+  groupIds: string[];
+  /** Composition edges grouped by child: the group a node belongs to. */
+  parents: Record<string, CanvasEdge[]>;
+  /** Composition edges grouped by group: the members it contains. */
+  children: Record<string, CanvasEdge[]>;
+  descendantsOf: (groupId: string) => Set<string>;
+  ancestorsOf: (nodeId: string) => string[];
 }
 
-export interface Gap {
-  edge: CapabilityEdge;
-  node: CapabilityNode;
-}
+const COMPOSITION_KINDS = new Set<EdgeKind>(['part_of', 'member_of']);
 
-export type StateMap = Record<string, NodeState>;
-export type OverridesByBinding = Partial<Record<BindingId, Record<string, Partial<NodeState>>>>;
+const REGION_PALETTE: Record<string, { ink: string; wash: string }> = {
+  creative: { ink: '#4d7c0f', wash: 'rgba(132, 204, 22, 0.07)' },
+  domestic: { ink: '#9a6b12', wash: 'rgba(245, 158, 11, 0.07)' },
+  knowledge: { ink: '#0e7490', wash: 'rgba(6, 182, 212, 0.07)' },
+  language: { ink: '#2f5f94', wash: 'rgba(59, 130, 246, 0.07)' },
+  motor: { ink: '#b03a3a', wash: 'rgba(239, 68, 68, 0.06)' },
+  social: { ink: '#b0356f', wash: 'rgba(236, 72, 153, 0.06)' },
+  tool: { ink: '#6d4fb3', wash: 'rgba(139, 92, 246, 0.07)' },
+};
 
-export const BINDINGS: Binding[] = [
-  {
-    id: 'global',
-    label: 'Global',
-    native: 'Global',
-    description: 'Shared capabilities that do not depend on a language or instrument.',
-    color: '#2b2620',
-  },
-  {
-    id: 'ja',
-    label: 'Japanese',
-    native: '日本語',
-    description: 'Reading and conversation in Japanese.',
-    color: '#c2543a',
-  },
-  {
-    id: 'ru',
-    label: 'Russian',
-    native: 'Русский',
-    description: 'Reading and conversation in Russian.',
-    color: '#2f6f6a',
-  },
-  {
-    id: 'guitar',
-    label: 'Guitar',
-    native: 'Guitar',
-    description: 'Practice at the instrument.',
-    color: '#a8792c',
-  },
+const BINDING_NATIVE: Record<string, string> = {
+  global: 'Global',
+  ja: '日本語',
+  ru: 'Русский',
+  guitar: 'Guitar',
+};
+
+const NODE_SUMMARIES: Record<string, string> = {
+  'can-read-written-text': 'Getting meaning from signs, menus, manuals, and stories.',
+  'can-hold-a-conversation': 'Holding your own in everyday exchanges.',
+  'can-decode-a-script': 'Turning marks on the page into sounds and words.',
+  'can-use-version-control': 'Keeping a history you can trust and share.',
+  'can-work-in-a-terminal': 'Moving around a machine with words instead of clicks.',
+  'can-write-code': 'Turning an intention into instructions a computer follows.',
+  'can-debug-a-program': 'Finding out why a program does the wrong thing.',
+};
+
+export const STATUS_ORDER: NodeStatus[] = [
+  'solid',
+  'partial',
+  'stale',
+  'blocked',
+  'unassessed',
+  'not_applicable',
 ];
 
-export const REGIONS: Record<RegionId, Region> = {
-  language: {
-    id: 'language',
-    name: 'Language',
-    color: '#3b82f6',
-    ink: '#2f5f94',
-    wash: 'rgba(59, 130, 246, 0.07)',
-  },
-  tool: {
-    id: 'tool',
-    name: 'Tool',
-    color: '#8b5cf6',
-    ink: '#6d4fb3',
-    wash: 'rgba(139, 92, 246, 0.07)',
-  },
+export const ROLE_LABELS: Record<EdgeRole, string> = {
+  critical: 'Critical',
+  required: 'Required',
+  optional: 'Optional',
+  alternative: 'Alternative',
 };
 
-export const CAPABILITIES: CapabilityNode[] = [
-  {
-    id: 'can-read-written-text',
-    kind: 'group',
-    title: 'can read written text',
-    region: 'language',
-    ladder: 'CEFR',
-    summary: 'Getting meaning from signs, menus, manuals, and stories.',
-  },
-  {
-    id: 'can-hold-a-conversation',
-    kind: 'group',
-    title: 'can hold a conversation',
-    region: 'language',
-    ladder: 'CEFR',
-    summary: 'Holding your own in everyday exchanges.',
-  },
-  {
-    id: 'can-decode-a-script',
-    kind: 'group',
-    title: 'can decode a script',
-    region: 'language',
-    ladder: 'CEFR',
-    summary: 'Turning marks on the page into sounds and words.',
-  },
-  {
-    id: 'can-read-an-easy-novel',
-    kind: 'atom',
-    title: 'can read an easy novel',
-    region: 'language',
-    ladder: 'CEFR',
-  },
-  {
-    id: 'can-read-a-restaurant-menu',
-    kind: 'atom',
-    title: 'can read a restaurant menu',
-    region: 'language',
-    ladder: 'CEFR',
-  },
-  {
-    id: 'can-read-a-simple-instruction-manual',
-    kind: 'atom',
-    title: 'can read a simple instruction manual',
-    region: 'language',
-    ladder: 'CEFR',
-  },
-  {
-    id: 'can-decode-hiragana',
-    kind: 'atom',
-    title: 'can decode hiragana',
-    region: 'language',
-    ladder: 'CEFR',
-  },
-  {
-    id: 'can-decode-katakana',
-    kind: 'atom',
-    title: 'can decode katakana',
-    region: 'language',
-    ladder: 'CEFR',
-  },
-  {
-    id: 'can-introduce-yourself',
-    kind: 'atom',
-    title: 'can introduce yourself',
-    region: 'language',
-    ladder: 'CEFR',
-  },
-  {
-    id: 'can-ask-for-directions',
-    kind: 'atom',
-    title: 'can ask for directions',
-    region: 'language',
-    ladder: 'CEFR',
-  },
-  {
-    id: 'can-order-food',
-    kind: 'atom',
-    title: 'can order food',
-    region: 'language',
-    ladder: 'CEFR',
-  },
-  {
-    id: 'can-make-small-talk',
-    kind: 'atom',
-    title: 'can make small talk',
-    region: 'language',
-    ladder: 'CEFR',
-  },
-  {
-    id: 'can-hold-a-conversation-with-a-doctor',
-    kind: 'atom',
-    title: 'can hold a conversation with a doctor',
-    region: 'language',
-    ladder: 'CEFR',
-  },
-  {
-    id: 'can-write-a-short-email',
-    kind: 'atom',
-    title: 'can write a short email',
-    region: 'language',
-    ladder: 'CEFR',
-  },
-  {
-    id: 'can-understand-a-weather-forecast',
-    kind: 'atom',
-    title: 'can understand a weather forecast',
-    region: 'language',
-    ladder: 'CEFR',
-  },
-  {
-    id: 'can-use-version-control',
-    kind: 'group',
-    title: 'can use version control',
-    region: 'tool',
-    ladder: 'Tool',
-    summary: 'Keeping a history you can trust and share.',
-  },
-  {
-    id: 'can-work-in-a-terminal',
-    kind: 'group',
-    title: 'can work in a terminal',
-    region: 'tool',
-    ladder: 'Tool',
-    summary: 'Moving around a machine with words instead of clicks.',
-  },
-  {
-    id: 'can-write-code',
-    kind: 'group',
-    title: 'can write code',
-    region: 'tool',
-    ladder: 'Tool',
-    summary: 'Turning an intention into instructions a computer follows.',
-  },
-  {
-    id: 'can-debug-a-program',
-    kind: 'group',
-    title: 'can debug a program',
-    region: 'tool',
-    ladder: 'Tool',
-    summary: 'Finding out why a program does the wrong thing.',
-  },
-  {
-    id: 'can-commit-changes',
-    kind: 'atom',
-    title: 'can commit changes',
-    region: 'tool',
-    ladder: 'Tool',
-  },
-  {
-    id: 'can-resolve-a-merge-conflict',
-    kind: 'atom',
-    title: 'can resolve a merge conflict',
-    region: 'tool',
-    ladder: 'Tool',
-  },
-  {
-    id: 'can-rebase-a-branch',
-    kind: 'atom',
-    title: 'can rebase a branch',
-    region: 'tool',
-    ladder: 'Tool',
-  },
-  {
-    id: 'can-navigate-the-filesystem-from-a-shell',
-    kind: 'atom',
-    title: 'can navigate the filesystem from a shell',
-    region: 'tool',
-    ladder: 'Tool',
-  },
-  {
-    id: 'can-write-a-shell-pipeline',
-    kind: 'atom',
-    title: 'can write a shell pipeline',
-    region: 'tool',
-    ladder: 'Tool',
-  },
-  {
-    id: 'can-ssh-into-a-remote-machine',
-    kind: 'atom',
-    title: 'can ssh into a remote machine',
-    region: 'tool',
-    ladder: 'Tool',
-  },
-  {
-    id: 'can-write-a-function',
-    kind: 'atom',
-    title: 'can write a function',
-    region: 'tool',
-    ladder: 'Tool',
-  },
-  {
-    id: 'can-read-an-api-reference',
-    kind: 'atom',
-    title: 'can read an API reference',
-    region: 'tool',
-    ladder: 'Tool',
-  },
-  {
-    id: 'can-write-a-dockerfile',
-    kind: 'atom',
-    title: 'can write a Dockerfile',
-    region: 'tool',
-    ladder: 'Tool',
-  },
-  {
-    id: 'can-read-a-stack-trace',
-    kind: 'atom',
-    title: 'can read a stack trace',
-    region: 'tool',
-    ladder: 'Tool',
-  },
-  {
-    id: 'can-set-a-breakpoint',
-    kind: 'atom',
-    title: 'can set a breakpoint',
-    region: 'tool',
-    ladder: 'Tool',
-  },
-];
+export const EDGE_LABELS: Record<EdgeKind, string> = {
+  part_of: 'Part of',
+  member_of: 'Member of',
+  requires: 'Needs',
+  suggests: 'Suggested next',
+  specializes: 'Specialises',
+};
 
-function edge(
-  src: string,
-  dst: string,
-  kind: EdgeKind,
-  role: EdgeRole,
-  bindingId: BindingId | null = null,
-): CapabilityEdge {
-  return { id: `${src}__${dst}__${kind}`, src, dst, kind, role, bindingId };
+export function bindingNative(binding: BindingSummary): string {
+  return BINDING_NATIVE[binding.id] ?? binding.label;
 }
 
-export const EDGES: CapabilityEdge[] = [
-  edge('can-decode-a-script', 'can-read-written-text', 'part_of', 'critical'),
-  edge('can-read-an-easy-novel', 'can-read-written-text', 'member_of', 'required'),
-  edge('can-read-an-easy-novel', 'can-decode-a-script', 'requires', 'required'),
-  edge('can-read-a-restaurant-menu', 'can-read-written-text', 'member_of', 'required'),
-  edge('can-read-a-restaurant-menu', 'can-order-food', 'suggests', 'required'),
-  edge('can-read-a-simple-instruction-manual', 'can-read-written-text', 'member_of', 'required'),
-  edge('can-decode-hiragana', 'can-decode-a-script', 'part_of', 'required', 'ja'),
-  edge('can-decode-katakana', 'can-decode-a-script', 'part_of', 'required', 'ja'),
-  edge('can-introduce-yourself', 'can-hold-a-conversation', 'member_of', 'required'),
-  edge('can-ask-for-directions', 'can-hold-a-conversation', 'member_of', 'optional'),
-  edge('can-order-food', 'can-hold-a-conversation', 'member_of', 'required'),
-  edge('can-make-small-talk', 'can-hold-a-conversation', 'member_of', 'required'),
-  edge(
-    'can-hold-a-conversation-with-a-doctor',
-    'can-hold-a-conversation',
-    'member_of',
-    'required',
-  ),
-  edge(
-    'can-hold-a-conversation-with-a-doctor',
-    'can-introduce-yourself',
-    'requires',
-    'required',
-  ),
-  edge('can-commit-changes', 'can-use-version-control', 'member_of', 'required'),
-  edge('can-resolve-a-merge-conflict', 'can-use-version-control', 'member_of', 'required'),
-  edge('can-resolve-a-merge-conflict', 'can-commit-changes', 'requires', 'required'),
-  edge('can-resolve-a-merge-conflict', 'can-rebase-a-branch', 'suggests', 'required'),
-  edge('can-rebase-a-branch', 'can-use-version-control', 'member_of', 'optional'),
-  edge('can-rebase-a-branch', 'can-commit-changes', 'requires', 'required'),
-  edge(
-    'can-navigate-the-filesystem-from-a-shell',
-    'can-work-in-a-terminal',
-    'member_of',
-    'required',
-  ),
-  edge('can-write-a-shell-pipeline', 'can-work-in-a-terminal', 'member_of', 'required'),
-  edge(
-    'can-write-a-shell-pipeline',
-    'can-navigate-the-filesystem-from-a-shell',
-    'requires',
-    'required',
-  ),
-  edge('can-ssh-into-a-remote-machine', 'can-work-in-a-terminal', 'member_of', 'optional'),
-  edge(
-    'can-ssh-into-a-remote-machine',
-    'can-navigate-the-filesystem-from-a-shell',
-    'requires',
-    'required',
-  ),
-  edge('can-write-a-function', 'can-write-code', 'part_of', 'required'),
-  edge('can-read-an-api-reference', 'can-write-code', 'member_of', 'required'),
-  edge('can-read-an-api-reference', 'can-write-a-function', 'suggests', 'required'),
-  edge('can-write-a-dockerfile', 'can-write-code', 'member_of', 'optional'),
-  edge('can-read-a-stack-trace', 'can-debug-a-program', 'member_of', 'critical'),
-  edge('can-set-a-breakpoint', 'can-debug-a-program', 'member_of', 'required'),
-  edge('can-set-a-breakpoint', 'can-read-a-stack-trace', 'suggests', 'required'),
-];
-
-export const CAPABILITY_BY_ID: Record<string, CapabilityNode> = Object.fromEntries(
-  CAPABILITIES.map((node) => [node.id, node]),
-);
-
-const STRUCTURAL_EDGES = EDGES.filter(
-  (item) => item.kind === 'part_of' || item.kind === 'member_of',
-);
-
-const PARENT_EDGES: Record<string, CapabilityEdge[]> = {};
-const CHILD_EDGES: Record<string, CapabilityEdge[]> = {};
-
-for (const item of STRUCTURAL_EDGES) {
-  (PARENT_EDGES[item.src] ??= []).push(item);
-  (CHILD_EDGES[item.dst] ??= []).push(item);
+export function regionStyle(id: string, name: string, color: string | null): Region {
+  const palette = REGION_PALETTE[id];
+  return {
+    id,
+    name,
+    color: color ?? palette?.ink ?? '#6b6157',
+    ink: palette?.ink ?? '#6b6157',
+    wash: palette?.wash ?? 'rgba(38, 33, 26, 0.05)',
+  };
 }
 
-const languageJa: StateMap = {
-  'can-read-written-text': {
-    status: 'stale',
-    baseStatus: 'partial',
-    confirmedAt: '2024-09-18',
-  },
-  'can-hold-a-conversation': { status: 'partial', confirmedAt: '2026-07-22' },
-  'can-decode-a-script': { status: 'solid', confirmedAt: '2026-08-02' },
-  'can-read-an-easy-novel': {
-    status: 'partial',
-    confirmedAt: '2026-03-04',
-    descriptor:
-      'reads a short chapter book for learners without stopping to look up every word',
-  },
-  'can-read-a-restaurant-menu': {
-    status: 'solid',
-    confirmedAt: '2026-06-19',
-    descriptor:
-      'reads a menu with unfamiliar dishes and picks one after checking the ingredients',
-  },
-  'can-read-a-simple-instruction-manual': {
-    status: 'stale',
-    baseStatus: 'partial',
-    confirmedAt: '2024-09-18',
-    descriptor: 'follows the steps on a package insert with a dictionary within reach',
-  },
-  'can-decode-hiragana': {
-    status: 'solid',
-    confirmedAt: '2026-08-02',
-    descriptor: 'reads any hiragana word aloud without a chart, slowly but correctly',
-  },
-  'can-decode-katakana': {
-    status: 'solid',
-    confirmedAt: '2026-08-02',
-    descriptor: 'reads a loanword in katakana aloud and matches it to the English word',
-  },
-  'can-introduce-yourself': {
-    status: 'solid',
-    confirmedAt: '2026-05-30',
-    descriptor: 'answers follow-up questions about work and hobbies in simple sentences',
-  },
-  'can-ask-for-directions': { status: 'unassessed' },
-  'can-order-food': {
-    status: 'solid',
-    confirmedAt: '2026-06-19',
-    descriptor:
-      "changes a dish to remove an ingredient and handles the server's follow-up question",
-  },
-  'can-make-small-talk': {
-    status: 'partial',
-    confirmedAt: '2026-04-11',
-    descriptor: 'asks and answers a simple question about the weather or the weekend',
-  },
-  'can-hold-a-conversation-with-a-doctor': { status: 'unassessed' },
-  'can-write-a-short-email': { status: 'unassessed' },
-  'can-understand-a-weather-forecast': { status: 'unassessed' },
-};
+function unique(values: string[]): string[] {
+  return [...new Set(values)];
+}
 
-const languageRu: StateMap = {
-  'can-read-written-text': { status: 'unassessed' },
-  'can-hold-a-conversation': { status: 'partial', confirmedAt: '2026-09-14' },
-  'can-decode-a-script': {
-    status: 'not_applicable',
-    note: 'This slice has no Cyrillic script capabilities.',
-  },
-  'can-read-an-easy-novel': { status: 'unassessed' },
-  'can-read-a-restaurant-menu': { status: 'unassessed' },
-  'can-read-a-simple-instruction-manual': { status: 'unassessed' },
-  'can-decode-hiragana': {
-    status: 'not_applicable',
-    note: 'Hiragana belongs to the Japanese context.',
-  },
-  'can-decode-katakana': {
-    status: 'not_applicable',
-    note: 'Katakana belongs to the Japanese context.',
-  },
-  'can-introduce-yourself': {
-    status: 'solid',
-    confirmedAt: '2026-09-14',
-    descriptor: 'answers follow-up questions about work and hobbies in simple sentences',
-  },
-  'can-ask-for-directions': {
-    status: 'solid',
-    confirmedAt: '2026-09-14',
-    descriptor: 'follows a multi-step answer and repeats the route back to confirm it',
-  },
-  'can-order-food': {
-    status: 'partial',
-    confirmedAt: '2026-09-14',
-    descriptor: 'orders a dish from the menu and answers a question about drinks',
-  },
-  'can-make-small-talk': { status: 'unassessed' },
-  'can-hold-a-conversation-with-a-doctor': { status: 'unassessed' },
-  'can-write-a-short-email': {
-    status: 'partial',
-    confirmedAt: '2026-08-28',
-    descriptor: 'writes a short message with a greeting, one request, and a closing',
-  },
-  'can-understand-a-weather-forecast': {
-    status: 'stale',
-    baseStatus: 'solid',
-    confirmedAt: '2025-01-20',
-    descriptor: 'follows a forecast with a change mid-week and understands the reason given',
-  },
-};
-
-const languageGlobal: StateMap = Object.fromEntries(
-  CAPABILITIES.filter((node) => node.region === 'language').map((node) => [
-    node.id,
-    { status: 'unassessed' } satisfies NodeState,
-  ]),
-);
-
-const languageGuitar: StateMap = Object.fromEntries(
-  CAPABILITIES.filter((node) => node.region === 'language').map((node) => [
-    node.id,
-    {
-      status: 'not_applicable',
-      note: 'Language capabilities are not part of the guitar context.',
-    } satisfies NodeState,
-  ]),
-);
-
-const toolStates: StateMap = {
-  'can-use-version-control': { status: 'solid', confirmedAt: '2026-08-12' },
-  'can-work-in-a-terminal': {
-    status: 'stale',
-    baseStatus: 'solid',
-    confirmedAt: '2024-12-14',
-  },
-  'can-write-code': { status: 'solid', confirmedAt: '2026-09-02' },
-  'can-debug-a-program': { status: 'blocked', confirmedAt: '2026-09-02' },
-  'can-commit-changes': {
-    status: 'solid',
-    confirmedAt: '2026-08-12',
-    descriptor:
-      'splits work into commits that each build and pass tests, and rewrites a message before sharing it',
-  },
-  'can-resolve-a-merge-conflict': {
-    status: 'solid',
-    confirmedAt: '2026-07-08',
-    descriptor:
-      'resolves a conflict across several files and confirms the result by running the affected tests',
-  },
-  'can-rebase-a-branch': { status: 'unassessed' },
-  'can-navigate-the-filesystem-from-a-shell': {
-    status: 'solid',
-    confirmedAt: '2026-06-21',
-    descriptor: 'finds a file by name or content across a deep directory tree and acts on the result',
-  },
-  'can-write-a-shell-pipeline': {
-    status: 'stale',
-    baseStatus: 'solid',
-    confirmedAt: '2024-12-14',
-    descriptor: 'builds a pipeline that handles a failure partway through and reports it clearly',
-  },
-  'can-ssh-into-a-remote-machine': { status: 'unassessed' },
-  'can-write-a-function': {
-    status: 'solid',
-    confirmedAt: '2026-09-02',
-    descriptor:
-      'gives the function a clear name, handles empty or invalid input, and removes repeated blocks',
-  },
-  'can-read-an-api-reference': {
-    status: 'solid',
-    confirmedAt: '2026-08-19',
-    descriptor: 'reads the error semantics of an endpoint and handles the failure it documents',
-  },
-  'can-write-a-dockerfile': {
-    status: 'partial',
-    confirmedAt: '2026-05-02',
-    descriptor: 'writes a Dockerfile that builds and runs a small service from a clean checkout',
-  },
-  'can-read-a-stack-trace': { status: 'unassessed' },
-  'can-set-a-breakpoint': {
-    status: 'solid',
-    confirmedAt: '2026-08-19',
-    descriptor: 'uses a conditional breakpoint to stop only when a specific value appears',
-  },
-};
-
-export const STATES: Record<BindingId, StateMap> = {
-  global: { ...languageGlobal, ...toolStates },
-  ja: { ...languageJa, ...toolStates },
-  ru: { ...languageRu, ...toolStates },
-  guitar: { ...languageGuitar, ...toolStates },
-};
-
-export function resolveStates(binding: BindingId, overrides: OverridesByBinding): StateMap {
-  const base = STATES[binding];
-  const bindingOverrides = overrides[binding];
-  if (!bindingOverrides) return base;
-  const merged: StateMap = { ...base };
-  for (const [id, patch] of Object.entries(bindingOverrides)) {
-    merged[id] = { ...base[id], ...patch };
+export function buildCanvasGraph(payload: GraphPayload): CanvasGraph {
+  const populated = new Set<string>();
+  for (const capability of payload.capabilities) {
+    for (const regionId of capability.regionIds) populated.add(regionId);
   }
-  return merged;
-}
 
-export function getParents(nodeId: string): CapabilityEdge[] {
-  return PARENT_EDGES[nodeId] ?? [];
-}
-
-export function getChildren(nodeId: string): CapabilityEdge[] {
-  return CHILD_EDGES[nodeId] ?? [];
-}
-
-export function getRegionNodes(regionId: RegionId): CapabilityNode[] {
-  return CAPABILITIES.filter((node) => node.region === regionId);
-}
-
-export function getTopLevelNodes(regionId: RegionId): CapabilityNode[] {
-  return getRegionNodes(regionId).filter((node) => getParents(node.id).length === 0);
-}
-
-export function getDescendantIds(groupId: string): Set<string> {
-  const seen = new Set<string>();
-  const stack = [...getChildren(groupId)];
-  while (stack.length > 0) {
-    const item = stack.pop();
-    if (!item || seen.has(item.src)) continue;
-    seen.add(item.src);
-    stack.push(...getChildren(item.src));
+  const regions: Record<string, Region> = {};
+  const regionOrder: string[] = [];
+  for (const region of payload.regions) {
+    if (!populated.has(region.id)) continue;
+    regions[region.id] = regionStyle(region.id, region.name, region.color);
+    regionOrder.push(region.id);
   }
-  return seen;
+  for (const capability of payload.capabilities) {
+    for (const regionId of capability.regionIds) {
+      if (regions[regionId]) continue;
+      regions[regionId] = regionStyle(regionId, regionId, null);
+      regionOrder.push(regionId);
+    }
+  }
+
+  const ladders: Record<string, Ladder> = {};
+  for (const ladder of payload.ladders) ladders[ladder.id] = ladder;
+
+  const nodes: CapabilityNode[] = [];
+  for (const capability of payload.capabilities) {
+    const region = capability.regionIds.find((id) => regions[id]) ?? regionOrder[0];
+    if (!region) continue;
+    const primaryLadder = capability.primaryLadderId
+      ? ladders[capability.primaryLadderId]
+      : undefined;
+    nodes.push({
+      id: capability.id,
+      kind: capability.kind,
+      title: capability.title,
+      region,
+      ladder: primaryLadder?.name ?? '',
+      summary: NODE_SUMMARIES[capability.id],
+      primaryLadderId: capability.primaryLadderId,
+      rungs: capability.rungs.map((rung) => ({
+        ladderId: rung.ladderId,
+        descriptor: rung.descriptor,
+      })),
+    });
+  }
+
+  const byId: Record<string, CapabilityNode> = {};
+  for (const node of nodes) byId[node.id] = node;
+
+  const edges: CanvasEdge[] = payload.edges.map((edge, index) => ({
+    id: `${edge.src}~${edge.dst}~${edge.kind}~${index}`,
+    ...edge,
+  }));
+
+  const parents: Record<string, CanvasEdge[]> = {};
+  const children: Record<string, CanvasEdge[]> = {};
+  for (const edge of edges) {
+    if (!COMPOSITION_KINDS.has(edge.kind)) continue;
+    if (!byId[edge.src] || !byId[edge.dst]) continue;
+    (parents[edge.src] ??= []).push(edge);
+    (children[edge.dst] ??= []).push(edge);
+  }
+
+  const descendantsOf = (groupId: string): Set<string> => {
+    const seen = new Set<string>();
+    const stack = [...(children[groupId] ?? [])];
+    while (stack.length > 0) {
+      const item = stack.pop();
+      if (!item || seen.has(item.src)) continue;
+      seen.add(item.src);
+      stack.push(...(children[item.src] ?? []));
+    }
+    return seen;
+  };
+
+  const ancestorsOf = (nodeId: string): string[] => {
+    const seen = new Set<string>();
+    const stack = [...(parents[nodeId] ?? [])];
+    while (stack.length > 0) {
+      const item = stack.pop();
+      if (!item || seen.has(item.dst)) continue;
+      seen.add(item.dst);
+      stack.push(...(parents[item.dst] ?? []));
+    }
+    return [...seen];
+  };
+
+  return {
+    nodes,
+    byId,
+    edges,
+    regions,
+    regionOrder,
+    ladders,
+    groupIds: nodes.filter((node) => node.kind === 'group').map((node) => node.id),
+    parents,
+    children,
+    descendantsOf,
+    ancestorsOf,
+  };
 }
 
-export function getAncestorIds(nodeId: string): string[] {
-  const seen = new Set<string>();
-  const stack = [...getParents(nodeId)];
-  while (stack.length > 0) {
-    const item = stack.pop();
-    if (!item || seen.has(item.dst)) continue;
-    seen.add(item.dst);
-    stack.push(...getParents(item.dst));
+/** Ladder ids that gate this node, walking down through groups. */
+export function scopedBindingIds(graph: CanvasGraph, nodeId: string): string[] {
+  const found = new Set<string>();
+  const walk = (id: string) => {
+    for (const edge of graph.parents[id] ?? []) {
+      if (edge.bindingId) found.add(edge.bindingId);
+    }
+    for (const edge of graph.children[id] ?? []) walk(edge.src);
+  };
+  walk(nodeId);
+  return [...found].sort();
+}
+
+export function descriptorsFor(node: CapabilityNode, ladderId: string): string[] {
+  return node.rungs.filter((rung) => rung.ladderId === ladderId).map((rung) => rung.descriptor);
+}
+
+export function secondaryLadders(node: CapabilityNode): string[] {
+  return unique(
+    node.rungs
+      .map((rung) => rung.ladderId)
+      .filter((ladderId) => ladderId !== node.primaryLadderId),
+  );
+}
+
+export function primaryAssessment(
+  node: CapabilityNode,
+  state: NodeState | undefined,
+  bindingId?: string,
+): AssessmentView | undefined {
+  if (!state || !node.primaryLadderId) return undefined;
+  const matches = state.assessments.filter((item) => item.ladderId === node.primaryLadderId);
+  if (matches.length === 0) return undefined;
+  if (bindingId) {
+    const own = matches.find((item) => item.bindingId === bindingId);
+    if (own) return own;
   }
-  return [...seen];
+  return matches.find((item) => item.bindingId === 'global') ?? matches[0];
+}
+
+export function hasPrimaryAssessment(
+  node: CapabilityNode,
+  state: NodeState | undefined,
+): boolean {
+  return primaryAssessment(node, state) !== undefined;
 }
 
 export function isAssessed(status: NodeStatus): boolean {
   return status !== 'unassessed' && status !== 'not_applicable';
 }
 
-export function getGaps(groupId: string, states: StateMap): Gap[] {
-  const roleOrder: Record<EdgeRole, number> = {
-    critical: 0,
-    required: 1,
-    optional: 2,
-    alternative: 3,
-  };
-  return getChildren(groupId)
-    .filter((item) => states[item.src]?.status === 'unassessed')
-    .sort((a, b) => roleOrder[a.role] - roleOrder[b.role])
-    .map((item) => ({ edge: item, node: CAPABILITY_BY_ID[item.src] }));
-}
-
-export function getStaleChildren(groupId: string, states: StateMap): CapabilityNode[] {
-  return getChildren(groupId)
-    .filter(
-      (item) =>
-        (item.role === 'required' || item.role === 'critical') &&
-        states[item.src]?.status === 'stale',
-    )
-    .map((item) => CAPABILITY_BY_ID[item.src]);
-}
-
-export function getStatusCounts(states: StateMap): Record<NodeStatus, number> {
+export function getStatusCounts(
+  states: Record<string, NodeState>,
+  nodeIds: string[],
+): Record<NodeStatus, number> {
   const counts: Record<NodeStatus, number> = {
     solid: 0,
     partial: 0,
@@ -692,24 +322,39 @@ export function getStatusCounts(states: StateMap): Record<NodeStatus, number> {
     stale: 0,
     not_applicable: 0,
   };
-  for (const node of CAPABILITIES) {
-    const status = states[node.id]?.status ?? 'unassessed';
+  for (const id of nodeIds) {
+    const status = states[id]?.status ?? 'unassessed';
     counts[status] += 1;
   }
   return counts;
 }
 
+export function regionTotals(
+  graph: CanvasGraph,
+  counts: RegionCounts,
+): Record<string, { assessed: number; total: number }> {
+  const totals: Record<string, { assessed: number; total: number }> = {};
+  for (const regionId of graph.regionOrder) {
+    totals[regionId] = { assessed: 0, total: 0 };
+  }
+  for (const [regionId, byStatus] of Object.entries(counts)) {
+    const entry = totals[regionId] ?? (totals[regionId] = { assessed: 0, total: 0 });
+    for (const [status, count] of Object.entries(byStatus)) {
+      if (!count) continue;
+      entry.total += count;
+      if (status !== 'unassessed' && status !== 'not_applicable') entry.assessed += count;
+    }
+  }
+  return totals;
+}
+
 export function formatConfirmed(iso: string | undefined): string | null {
   if (!iso) return null;
-  const date = new Date(`${iso}T12:00:00`);
+  const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
   return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   }).format(date);
-}
-
-export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
 }
