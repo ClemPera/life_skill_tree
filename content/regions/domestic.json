@@ -61,7 +61,7 @@
       ]
     },
     {
-      "id": "can-book-a-doctor-s-appointment",
+      "id": "can-book-a-doctor-appointment",
       "kind": "atom",
       "title": "can book a doctor's appointment",
       "verb": "book",
@@ -285,7 +285,7 @@
         {
           "dst": "can-prepare-meals",
           "kind": "member_of",
-          "role": "critical",
+          "role": "optional",
           "binding_id": null
         },
         {

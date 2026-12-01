@@ -181,7 +181,7 @@
         {
           "dst": "can-write-a-story",
           "kind": "part_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]
