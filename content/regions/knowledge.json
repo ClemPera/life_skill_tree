@@ -1,0 +1,230 @@
+{
+  "region": { "id": "knowledge", "name": "Knowledge", "color": "#06b6d4" },
+  "capabilities": [
+    {
+      "id": "can-explain-how-things-work",
+      "kind": "group",
+      "title": "can explain how things work",
+      "verb": "explain",
+      "object": "how things work",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["knowledge"],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-evaluate-a-claim",
+      "kind": "group",
+      "title": "can evaluate a claim",
+      "verb": "evaluate",
+      "object": "a claim",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["knowledge"],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-learn-a-new-field",
+      "kind": "group",
+      "title": "can learn a new field",
+      "verb": "learn",
+      "object": "a new field",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["knowledge"],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-explain-how-a-bicycle-works",
+      "kind": "atom",
+      "title": "can explain how a bicycle works",
+      "verb": "explain",
+      "object": "how a bicycle works",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["knowledge"],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-explain-how-things-work",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-explain-food-safety",
+      "kind": "atom",
+      "title": "can explain food safety",
+      "verb": "explain",
+      "object": "food safety",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["knowledge"],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-explain-how-things-work",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-explain-how-compound-interest-works",
+      "kind": "atom",
+      "title": "can explain how compound interest works",
+      "verb": "explain",
+      "object": "how compound interest works",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["knowledge"],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-explain-how-things-work",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-spot-a-logical-fallacy",
+      "kind": "atom",
+      "title": "can spot a logical fallacy",
+      "verb": "spot",
+      "object": "a logical fallacy",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["knowledge"],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-evaluate-a-claim",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-check-a-source",
+      "kind": "atom",
+      "title": "can check a source",
+      "verb": "check",
+      "object": "a source",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["knowledge"],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-evaluate-a-claim",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-read-a-study-abstract",
+      "kind": "atom",
+      "title": "can read a study abstract",
+      "verb": "read",
+      "object": "a study abstract",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["knowledge"],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-evaluate-a-claim",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-read-written-text",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-build-a-mental-model",
+      "kind": "atom",
+      "title": "can build a mental model",
+      "verb": "build",
+      "object": "a mental model",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["knowledge"],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-learn-a-new-field",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-design-a-practice-session",
+      "kind": "atom",
+      "title": "can design a practice session",
+      "verb": "design",
+      "object": "a practice session",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["knowledge"],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-learn-a-new-field",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-review-notes-on-a-schedule",
+      "kind": "atom",
+      "title": "can review notes on a schedule",
+      "verb": "review",
+      "object": "notes on a schedule",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["knowledge"],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-learn-a-new-field",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    }
+  ]
+}
