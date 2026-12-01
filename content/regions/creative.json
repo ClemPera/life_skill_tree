@@ -1,0 +1,230 @@
+{
+  "region": { "id": "creative", "name": "Creative", "color": "#84cc16" },
+  "capabilities": [
+    {
+      "id": "can-make-music",
+      "kind": "group",
+      "title": "can make music",
+      "verb": "make",
+      "object": "music",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["creative"],
+      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-make-an-image",
+      "kind": "group",
+      "title": "can make an image",
+      "verb": "make",
+      "object": "an image",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["creative"],
+      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-write-a-story",
+      "kind": "group",
+      "title": "can write a story",
+      "verb": "write",
+      "object": "a story",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["creative"],
+      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-play-a-song-on-guitar",
+      "kind": "atom",
+      "title": "can play a song on guitar",
+      "verb": "play",
+      "object": "a song on guitar",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["creative"],
+      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-make-music",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-keep-time",
+      "kind": "atom",
+      "title": "can keep time",
+      "verb": "keep",
+      "object": "time",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["creative"],
+      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-make-music",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-read-music-notation",
+      "kind": "atom",
+      "title": "can read music notation",
+      "verb": "read",
+      "object": "music notation",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["creative"],
+      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-make-music",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-read-written-text",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-sketch-an-object",
+      "kind": "atom",
+      "title": "can sketch an object",
+      "verb": "sketch",
+      "object": "an object",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["creative"],
+      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-make-an-image",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-mix-a-color",
+      "kind": "atom",
+      "title": "can mix a color",
+      "verb": "mix",
+      "object": "a color",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["creative"],
+      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-make-an-image",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-edit-a-photo",
+      "kind": "atom",
+      "title": "can edit a photo",
+      "verb": "edit",
+      "object": "a photo",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["creative"],
+      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-make-an-image",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-outline-a-plot",
+      "kind": "atom",
+      "title": "can outline a plot",
+      "verb": "outline",
+      "object": "a plot",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["creative"],
+      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-write-a-story",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-write-a-scene",
+      "kind": "atom",
+      "title": "can write a scene",
+      "verb": "write",
+      "object": "a scene",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["creative"],
+      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-write-a-story",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-revise-a-draft",
+      "kind": "atom",
+      "title": "can revise a draft",
+      "verb": "revise",
+      "object": "a draft",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["creative"],
+      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-write-a-story",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    }
+  ]
+}
