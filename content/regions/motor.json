@@ -1,0 +1,244 @@
+{
+  "region": { "id": "motor", "name": "Motor", "color": "#ef4444" },
+  "capabilities": [
+    {
+      "id": "can-move-with-balance",
+      "kind": "group",
+      "title": "can move with balance",
+      "verb": "move",
+      "object": "with balance",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-handle-tools",
+      "kind": "group",
+      "title": "can handle tools",
+      "verb": "handle",
+      "object": "tools",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-drive-a-vehicle",
+      "kind": "group",
+      "title": "can drive a vehicle",
+      "verb": "drive",
+      "object": "a vehicle",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-ride-a-bicycle",
+      "kind": "atom",
+      "title": "can ride a bicycle",
+      "verb": "ride",
+      "object": "a bicycle",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-move-with-balance",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-swim-a-length",
+      "kind": "atom",
+      "title": "can swim a length",
+      "verb": "swim",
+      "object": "a length",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-move-with-balance",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-carry-a-heavy-box",
+      "kind": "atom",
+      "title": "can carry a heavy box",
+      "verb": "carry",
+      "object": "a heavy box",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-move-with-balance",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-use-a-hammer",
+      "kind": "atom",
+      "title": "can use a hammer",
+      "verb": "use",
+      "object": "a hammer",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-handle-tools",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-drive-a-screw",
+      "kind": "atom",
+      "title": "can drive a screw",
+      "verb": "drive",
+      "object": "a screw",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-handle-tools",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-sharpen-a-knife",
+      "kind": "atom",
+      "title": "can sharpen a knife",
+      "verb": "sharpen",
+      "object": "a knife",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-handle-tools",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-solder-a-wire",
+      "kind": "atom",
+      "title": "can solder a wire",
+      "verb": "solder",
+      "object": "a wire",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-handle-tools",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-drive-a-car-in-traffic",
+      "kind": "atom",
+      "title": "can drive a car in traffic",
+      "verb": "drive",
+      "object": "a car in traffic",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-drive-a-vehicle",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-park-a-car",
+      "kind": "atom",
+      "title": "can park a car",
+      "verb": "park",
+      "object": "a car",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-drive-a-vehicle",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-ride-a-motorcycle",
+      "kind": "atom",
+      "title": "can ride a motorcycle",
+      "verb": "ride",
+      "object": "a motorcycle",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["motor"],
+      "ladders": [{ "ladder_id": "motor", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-drive-a-vehicle",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    }
+  ]
+}
