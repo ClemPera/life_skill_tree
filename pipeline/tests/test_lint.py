@@ -16,7 +16,7 @@ from support import (
     rung,
     warnings,
 )
-from skill_tree_pipeline.lint import lint
+from skill_tree_pipeline.lint import SKELETON_REGIONS, lint
 from skill_tree_pipeline.seed_data import REGIONS
 
 
@@ -254,6 +254,96 @@ def test_foundation_atom_with_one_primary_rung_is_fine() -> None:
 def test_group_must_have_zero_rungs() -> None:
     findings = lint_one(capability(kind="group", ladders=(ladder(rungs=(rung(3),)),)))
     assert "group-rungs" in codes(findings)
+
+
+def test_skeleton_region_atom_needs_no_rungs() -> None:
+    findings = lint(
+        content(
+            content_file(
+                stem="domestic",
+                reg=region("domestic"),
+                capabilities=(
+                    capability(
+                        cid="can-fold-a-fitted-sheet",
+                        verb="fold",
+                        obj="a fitted sheet",
+                        regions=("domestic",),
+                        ladders=(ladder("life_admin", True, ()),),
+                    ),
+                ),
+            )
+        )
+    )
+    assert "atom-rungs" not in codes(findings)
+
+
+def test_skeleton_region_still_validates_present_rungs() -> None:
+    findings = lint(
+        content(
+            content_file(
+                stem="domestic",
+                reg=region("domestic"),
+                capabilities=(
+                    capability(
+                        cid="can-fold-a-fitted-sheet",
+                        verb="fold",
+                        obj="a fitted sheet",
+                        regions=("domestic",),
+                        ladders=(ladder("life_admin", True, (rung(3, "   "),)),),
+                    ),
+                ),
+            )
+        )
+    )
+    assert "descriptor-empty" in codes(findings)
+
+
+def test_skeleton_region_group_still_needs_no_rungs() -> None:
+    findings = lint(
+        content(
+            content_file(
+                stem="domestic",
+                reg=region("domestic"),
+                capabilities=(
+                    capability(
+                        cid="can-run-a-household",
+                        kind="group",
+                        verb="run",
+                        obj="a household",
+                        regions=("domestic",),
+                        ladders=(ladder("life_admin", True, (rung(3),)),),
+                    ),
+                ),
+            )
+        )
+    )
+    assert "group-rungs" in codes(findings)
+
+
+def test_skeleton_region_foundation_atom_needs_no_rungs() -> None:
+    findings = lint(
+        content(
+            content_file(
+                stem="domestic",
+                reg=region("domestic"),
+                capabilities=(
+                    capability(
+                        cid="can-wash-hands",
+                        verb="wash",
+                        obj="hands",
+                        foundation=True,
+                        regions=("domestic",),
+                        ladders=(ladder("life_admin", True, ()),),
+                    ),
+                ),
+            )
+        )
+    )
+    assert "foundation-rungs" not in codes(findings)
+
+
+def test_skeleton_regions_are_pinned() -> None:
+    assert SKELETON_REGIONS == {"domestic", "motor", "knowledge", "social", "creative"}
 
 
 # --- descriptors --------------------------------------------------------------

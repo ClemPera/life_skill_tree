@@ -24,6 +24,7 @@ class Region(NamedTuple):
     id: str
     name: str
     color: str
+    skeleton: bool = False
 
 
 LADDERS: tuple[Ladder, ...] = (
@@ -112,9 +113,9 @@ BINDINGS: tuple[Binding, ...] = (
 REGIONS: tuple[Region, ...] = (
     Region(id="language", name="Language", color="#3b82f6"),
     Region(id="tool", name="Tool", color="#8b5cf6"),
-    Region(id="domestic", name="Domestic", color="#f59e0b"),
-    Region(id="motor", name="Motor", color="#ef4444"),
-    Region(id="knowledge", name="Knowledge", color="#06b6d4"),
-    Region(id="social", name="Social", color="#ec4899"),
-    Region(id="creative", name="Creative", color="#84cc16"),
+    Region(id="domestic", name="Domestic", color="#f59e0b", skeleton=True),
+    Region(id="motor", name="Motor", color="#ef4444", skeleton=True),
+    Region(id="knowledge", name="Knowledge", color="#06b6d4", skeleton=True),
+    Region(id="social", name="Social", color="#ec4899", skeleton=True),
+    Region(id="creative", name="Creative", color="#84cc16", skeleton=True),
 )

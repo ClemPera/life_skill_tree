@@ -49,8 +49,9 @@ Rules:
 - `title` is `can {verb} {object}`, or `can {verb} {object} under {conditions}` when `conditions` is set.
 - `object` may start with a preposition for phrasal verbs (`navigate the filesystem from a shell`,
   `ssh into a remote machine`); the title grammar still holds.
-- `atoms` have a one-word `verb`, a non-empty `object`, and at least one descriptor. `foundation` is
-  only valid on atoms.
+- `atoms` have a one-word `verb` and a non-empty `object`. Atoms in fully authored regions need at
+  least two rungs on their primary ladder; atoms in skeleton regions may carry none until deep
+  authoring. Any rung that is present is still fully validated. `foundation` is only valid on atoms.
 - `groups` are never assessed directly and therefore carry no rungs on any ladder.
 - `ladders` has one or more entries and exactly one `is_primary`. `pos` must be a rung the ladder
   declares; sparse subsets are normal and expected.
@@ -63,6 +64,13 @@ Rules:
 - `stale_after` is an integer number of months, or `null` to inherit `ladder.stale_after`.
 - Descriptors are concrete sentences about this capability at this rung. No level numbers, no rung
   labels, no "intermediate"-style words.
+
+## Skeleton regions
+
+`domestic`, `motor`, `knowledge`, `social`, `creative` are skeleton regions in V1: they carry groups
+and atom titles but no descriptors. `lint` skips the two-rung minimum for atoms whose home file is a
+skeleton region; every other rule still applies. Flip `skeleton=False` in `seed_data.REGIONS` in the
+same commit that deep-authors a region, or the exemption will silently outlive the skeleton.
 
 ## Commands
 

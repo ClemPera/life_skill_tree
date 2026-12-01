@@ -26,6 +26,7 @@ RUNG_LABEL_RES = tuple(
 BINDING_IDS = {binding.id for binding in BINDINGS}
 REGION_IDS = {region.id for region in REGIONS}
 REGION_ORDER = {region.id: index for index, region in enumerate(REGIONS)}
+SKELETON_REGIONS = {region.id for region in REGIONS if region.skeleton}
 
 Severity = Literal["error", "warning"]
 
@@ -189,13 +190,18 @@ def _primary_rung_count(capability: Capability) -> int:
     return sum(len(ladder.rungs) for ladder in capability.ladders if ladder.is_primary)
 
 
-def _lint_rungs(capability: Capability, location: str, findings: list[Finding]) -> None:
+def _lint_rungs(
+    capability: Capability, location: str, findings: list[Finding], *, skeleton: bool
+) -> None:
     if capability.kind == "group":
         total = sum(len(ladder.rungs) for ladder in capability.ladders)
         if total:
             _error(findings, "group-rungs", location, "groups must not carry rungs")
         return
     if capability.kind != "atom":
+        return
+    # Skeleton regions carry titles only; descriptors arrive in the deep-authoring phases.
+    if skeleton:
         return
 
     primary = _primary_rung_count(capability)
@@ -300,7 +306,7 @@ def _lint_capability(
     _lint_identity(capability, location, findings)
     _lint_stale_after(capability, location, findings)
     _lint_ladders(capability, location, findings)
-    _lint_rungs(capability, location, findings)
+    _lint_rungs(capability, location, findings, skeleton=file.region.id in SKELETON_REGIONS)
     _lint_flags(capability, location, findings)
     _lint_regions(capability, file.region.id, location, findings)
     _lint_edges(capability, location, findings)
