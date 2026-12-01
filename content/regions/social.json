@@ -41,11 +41,11 @@
       "edges": []
     },
     {
-      "id": "can-make-a-friend",
+      "id": "can-start-a-conversation-with-a-stranger",
       "kind": "atom",
-      "title": "can make a friend",
-      "verb": "make",
-      "object": "a friend",
+      "title": "can start a conversation with a stranger",
+      "verb": "start",
+      "object": "a conversation with a stranger",
       "conditions": null,
       "foundation": false,
       "stale_after": null,
@@ -61,11 +61,11 @@
       ]
     },
     {
-      "id": "can-keep-in-touch",
+      "id": "can-send-a-check-in-message",
       "kind": "atom",
-      "title": "can keep in touch",
-      "verb": "keep",
-      "object": "in touch",
+      "title": "can send a check-in message",
+      "verb": "send",
+      "object": "a check-in message",
       "conditions": null,
       "foundation": false,
       "stale_after": null,
@@ -75,7 +75,7 @@
         {
           "dst": "can-build-a-relationship",
           "kind": "member_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]
@@ -135,7 +135,7 @@
         {
           "dst": "can-work-with-others",
           "kind": "member_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]
@@ -155,7 +155,7 @@
         {
           "dst": "can-work-with-others",
           "kind": "member_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]
@@ -175,7 +175,7 @@
         {
           "dst": "can-work-with-others",
           "kind": "member_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]
@@ -235,7 +235,7 @@
         {
           "dst": "can-handle-conflict",
           "kind": "member_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]

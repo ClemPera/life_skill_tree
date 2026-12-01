@@ -41,11 +41,11 @@
       "edges": []
     },
     {
-      "id": "can-play-a-song-on-guitar",
+      "id": "can-play-a-song",
       "kind": "atom",
-      "title": "can play a song on guitar",
+      "title": "can play a song",
       "verb": "play",
-      "object": "a song on guitar",
+      "object": "a song",
       "conditions": null,
       "foundation": false,
       "stale_after": null,
@@ -55,6 +55,12 @@
         {
           "dst": "can-make-music",
           "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-keep-time",
+          "kind": "requires",
           "role": "required",
           "binding_id": null
         }
@@ -75,7 +81,7 @@
         {
           "dst": "can-make-music",
           "kind": "member_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]
@@ -90,18 +96,12 @@
       "foundation": false,
       "stale_after": null,
       "regions": ["creative"],
-      "ladders": [{ "ladder_id": "creative", "is_primary": true, "rungs": [] }],
+      "ladders": [{ "ladder_id": "bloom", "is_primary": true, "rungs": [] }],
       "edges": [
         {
           "dst": "can-make-music",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
-        },
-        {
-          "dst": "can-read-written-text",
-          "kind": "requires",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]
@@ -127,11 +127,11 @@
       ]
     },
     {
-      "id": "can-mix-a-color",
+      "id": "can-mix-a-colour",
       "kind": "atom",
-      "title": "can mix a color",
+      "title": "can mix a colour",
       "verb": "mix",
-      "object": "a color",
+      "object": "a colour",
       "conditions": null,
       "foundation": false,
       "stale_after": null,
@@ -141,7 +141,7 @@
         {
           "dst": "can-make-an-image",
           "kind": "member_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]
@@ -161,7 +161,7 @@
         {
           "dst": "can-make-an-image",
           "kind": "member_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]
@@ -180,7 +180,7 @@
       "edges": [
         {
           "dst": "can-write-a-story",
-          "kind": "member_of",
+          "kind": "part_of",
           "role": "required",
           "binding_id": null
         }
@@ -200,7 +200,7 @@
       "edges": [
         {
           "dst": "can-write-a-story",
-          "kind": "member_of",
+          "kind": "part_of",
           "role": "required",
           "binding_id": null
         }
@@ -220,7 +220,7 @@
       "edges": [
         {
           "dst": "can-write-a-story",
-          "kind": "member_of",
+          "kind": "part_of",
           "role": "required",
           "binding_id": null
         }

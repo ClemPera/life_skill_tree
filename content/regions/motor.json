@@ -214,7 +214,7 @@
       "edges": [
         {
           "dst": "can-drive-a-vehicle",
-          "kind": "member_of",
+          "kind": "part_of",
           "role": "required",
           "binding_id": null
         }
@@ -235,7 +235,7 @@
         {
           "dst": "can-drive-a-vehicle",
           "kind": "member_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]

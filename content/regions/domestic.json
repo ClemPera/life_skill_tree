@@ -2,11 +2,11 @@
   "region": { "id": "domestic", "name": "Domestic", "color": "#f59e0b" },
   "capabilities": [
     {
-      "id": "can-run-a-household",
+      "id": "can-manage-household-admin",
       "kind": "group",
-      "title": "can run a household",
-      "verb": "run",
-      "object": "a household",
+      "title": "can manage household admin",
+      "verb": "manage",
+      "object": "household admin",
       "conditions": null,
       "foundation": false,
       "stale_after": null,
@@ -53,7 +53,7 @@
       "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
       "edges": [
         {
-          "dst": "can-run-a-household",
+          "dst": "can-manage-household-admin",
           "kind": "member_of",
           "role": "required",
           "binding_id": null
@@ -61,19 +61,22 @@
       ]
     },
     {
-      "id": "can-book-a-doctor-appointment",
+      "id": "can-book-a-doctor-s-appointment",
       "kind": "atom",
-      "title": "can book a doctor appointment",
+      "title": "can book a doctor's appointment",
       "verb": "book",
-      "object": "a doctor appointment",
+      "object": "a doctor's appointment",
       "conditions": null,
       "foundation": false,
       "stale_after": null,
-      "regions": ["domestic"],
-      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "regions": ["domestic", "social"],
+      "ladders": [
+        { "ladder_id": "life_admin", "is_primary": true, "rungs": [] },
+        { "ladder_id": "social", "is_primary": false, "rungs": [] }
+      ],
       "edges": [
         {
-          "dst": "can-run-a-household",
+          "dst": "can-manage-household-admin",
           "kind": "member_of",
           "role": "required",
           "binding_id": null
@@ -93,7 +96,7 @@
       "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
       "edges": [
         {
-          "dst": "can-run-a-household",
+          "dst": "can-manage-household-admin",
           "kind": "member_of",
           "role": "required",
           "binding_id": null
@@ -119,7 +122,7 @@
       "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
       "edges": [
         {
-          "dst": "can-run-a-household",
+          "dst": "can-manage-household-admin",
           "kind": "member_of",
           "role": "required",
           "binding_id": null
@@ -145,7 +148,7 @@
       "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
       "edges": [
         {
-          "dst": "can-run-a-household",
+          "dst": "can-manage-household-admin",
           "kind": "member_of",
           "role": "required",
           "binding_id": null
@@ -161,8 +164,11 @@
       "conditions": null,
       "foundation": false,
       "stale_after": null,
-      "regions": ["domestic"],
-      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "regions": ["domestic", "motor"],
+      "ladders": [
+        { "ladder_id": "life_admin", "is_primary": true, "rungs": [] },
+        { "ladder_id": "motor", "is_primary": false, "rungs": [] }
+      ],
       "edges": [
         {
           "dst": "can-maintain-a-home",
@@ -182,7 +188,10 @@
       "foundation": false,
       "stale_after": null,
       "regions": ["domestic"],
-      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "ladders": [
+        { "ladder_id": "life_admin", "is_primary": true, "rungs": [] },
+        { "ladder_id": "motor", "is_primary": false, "rungs": [] }
+      ],
       "edges": [
         {
           "dst": "can-maintain-a-home",
@@ -202,12 +211,15 @@
       "foundation": false,
       "stale_after": null,
       "regions": ["domestic", "motor"],
-      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "ladders": [
+        { "ladder_id": "motor", "is_primary": true, "rungs": [] },
+        { "ladder_id": "life_admin", "is_primary": false, "rungs": [] }
+      ],
       "edges": [
         {
           "dst": "can-maintain-a-home",
           "kind": "member_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]
@@ -242,7 +254,10 @@
       "foundation": false,
       "stale_after": null,
       "regions": ["domestic"],
-      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "ladders": [
+        { "ladder_id": "life_admin", "is_primary": true, "rungs": [] },
+        { "ladder_id": "motor", "is_primary": false, "rungs": [] }
+      ],
       "edges": [
         {
           "dst": "can-prepare-meals",
@@ -262,12 +277,15 @@
       "foundation": false,
       "stale_after": null,
       "regions": ["domestic", "knowledge"],
-      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "ladders": [
+        { "ladder_id": "motor", "is_primary": true, "rungs": [] },
+        { "ladder_id": "bloom", "is_primary": false, "rungs": [] }
+      ],
       "edges": [
         {
           "dst": "can-prepare-meals",
           "kind": "member_of",
-          "role": "required",
+          "role": "critical",
           "binding_id": null
         },
         {
@@ -308,7 +326,10 @@
       "foundation": false,
       "stale_after": null,
       "regions": ["domestic"],
-      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "ladders": [
+        { "ladder_id": "life_admin", "is_primary": true, "rungs": [] },
+        { "ladder_id": "bloom", "is_primary": false, "rungs": [] }
+      ],
       "edges": [
         {
           "dst": "can-prepare-meals",

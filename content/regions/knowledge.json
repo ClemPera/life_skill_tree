@@ -155,7 +155,7 @@
         {
           "dst": "can-evaluate-a-claim",
           "kind": "member_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         },
         {
@@ -167,11 +167,11 @@
       ]
     },
     {
-      "id": "can-build-a-mental-model",
+      "id": "can-draw-a-concept-map",
       "kind": "atom",
-      "title": "can build a mental model",
-      "verb": "build",
-      "object": "a mental model",
+      "title": "can draw a concept map",
+      "verb": "draw",
+      "object": "a concept map",
       "conditions": null,
       "foundation": false,
       "stale_after": null,
@@ -207,11 +207,11 @@
       ]
     },
     {
-      "id": "can-review-notes-on-a-schedule",
+      "id": "can-review-notes-after-a-lecture",
       "kind": "atom",
-      "title": "can review notes on a schedule",
+      "title": "can review notes after a lecture",
       "verb": "review",
-      "object": "notes on a schedule",
+      "object": "notes after a lecture",
       "conditions": null,
       "foundation": false,
       "stale_after": null,
@@ -221,7 +221,7 @@
         {
           "dst": "can-learn-a-new-field",
           "kind": "member_of",
-          "role": "required",
+          "role": "optional",
           "binding_id": null
         }
       ]
