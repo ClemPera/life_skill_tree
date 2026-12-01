@@ -55,8 +55,11 @@ queries; it does not generate migrations. Keep the two in sync when the schema c
 
 ## Status
 
-Phase 1.0 through 1.5 are in place: foundation, content tooling, the vertical slice, the canvas, the
-assessment core, and the assessment-loop UI. Phase 1.6 (review gate: the loop) is next.
+Phase 1.0 through 1.7 are in place: foundation, content tooling, the vertical slice, the canvas, the
+assessment core, the assessment-loop UI, the loop review gate, and the breadth skeleton. All seven
+regions are populated; Language and Tool are at full authored depth, while Domestic, Motor,
+Knowledge, Social, and Creative carry groups and atom titles only. Phase 1.8 (deep authoring:
+Language) is next.
 
 ## Git
 
