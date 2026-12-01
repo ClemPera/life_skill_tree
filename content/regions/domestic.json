@@ -1,0 +1,328 @@
+{
+  "region": { "id": "domestic", "name": "Domestic", "color": "#f59e0b" },
+  "capabilities": [
+    {
+      "id": "can-run-a-household",
+      "kind": "group",
+      "title": "can run a household",
+      "verb": "run",
+      "object": "a household",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-maintain-a-home",
+      "kind": "group",
+      "title": "can maintain a home",
+      "verb": "maintain",
+      "object": "a home",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-prepare-meals",
+      "kind": "group",
+      "title": "can prepare meals",
+      "verb": "prepare",
+      "object": "meals",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": []
+    },
+    {
+      "id": "can-pay-a-bill-on-time",
+      "kind": "atom",
+      "title": "can pay a bill on time",
+      "verb": "pay",
+      "object": "a bill on time",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-run-a-household",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-book-a-doctor-appointment",
+      "kind": "atom",
+      "title": "can book a doctor appointment",
+      "verb": "book",
+      "object": "a doctor appointment",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-run-a-household",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-file-a-tax-return",
+      "kind": "atom",
+      "title": "can file a tax return",
+      "verb": "file",
+      "object": "a tax return",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-run-a-household",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-read-a-simple-instruction-manual",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-renew-a-passport",
+      "kind": "atom",
+      "title": "can renew a passport",
+      "verb": "renew",
+      "object": "a passport",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-run-a-household",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-read-a-simple-instruction-manual",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-track-a-monthly-budget",
+      "kind": "atom",
+      "title": "can track a monthly budget",
+      "verb": "track",
+      "object": "a monthly budget",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-run-a-household",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-clean-a-bathroom",
+      "kind": "atom",
+      "title": "can clean a bathroom",
+      "verb": "clean",
+      "object": "a bathroom",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-maintain-a-home",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-do-a-load-of-laundry",
+      "kind": "atom",
+      "title": "can do a load of laundry",
+      "verb": "do",
+      "object": "a load of laundry",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-maintain-a-home",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-fold-a-fitted-sheet",
+      "kind": "atom",
+      "title": "can fold a fitted sheet",
+      "verb": "fold",
+      "object": "a fitted sheet",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic", "motor"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-maintain-a-home",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-empty-the-bins",
+      "kind": "atom",
+      "title": "can empty the bins",
+      "verb": "empty",
+      "object": "the bins",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-maintain-a-home",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-cook-a-simple-meal",
+      "kind": "atom",
+      "title": "can cook a simple meal",
+      "verb": "cook",
+      "object": "a simple meal",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-prepare-meals",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-cook-chicken-until-it-is-safe-to-eat",
+      "kind": "atom",
+      "title": "can cook chicken until it is safe to eat",
+      "verb": "cook",
+      "object": "chicken until it is safe to eat",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic", "knowledge"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-prepare-meals",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-explain-food-safety",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-shop-for-a-week-of-groceries",
+      "kind": "atom",
+      "title": "can shop for a week of groceries",
+      "verb": "shop",
+      "object": "for a week of groceries",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-prepare-meals",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-follow-a-recipe",
+      "kind": "atom",
+      "title": "can follow a recipe",
+      "verb": "follow",
+      "object": "a recipe",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "regions": ["domestic"],
+      "ladders": [{ "ladder_id": "life_admin", "is_primary": true, "rungs": [] }],
+      "edges": [
+        {
+          "dst": "can-prepare-meals",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-read-a-simple-instruction-manual",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    }
+  ]
+}
