@@ -16,13 +16,23 @@ export type BaseStatus = 'solid' | 'partial';
 
 export type GapStatus = 'unassessed' | 'partial' | 'blocked';
 
+/**
+ * A capability instance. Shared capabilities use the bare capability id;
+ * branched capabilities append the branch: `can-write-code@cs/programming/rust`.
+ */
+export type InstanceKey = string;
+
 export interface GraphCapability {
   id: string;
   kind: CapabilityKind;
   title: string;
-  regionIds: string[];
+  /** The domain (spoke) the capability hangs under. */
+  domainId: string;
+  /** null means shared on the domain; set means owned by a template. */
+  templateId: string | null;
   primaryLadderId: string | null;
   rungs: { ladderId: string; descriptor: string }[];
+  foundation: boolean;
 }
 
 export interface GraphEdge {
@@ -30,7 +40,6 @@ export interface GraphEdge {
   dst: string;
   kind: EdgeKind;
   role: EdgeRole;
-  bindingId: string | null;
 }
 
 export interface GraphLadder {
@@ -39,21 +48,46 @@ export interface GraphLadder {
   family: string;
 }
 
-export interface GraphRegion {
+export interface GraphDomain {
   id: string;
   name: string;
   color: string | null;
+  sort: number;
+}
+
+export interface GraphTemplate {
+  id: string;
+  domainId: string;
+  label: string;
+  kind: string;
+  sort: number;
+}
+
+/** A branch in the catalog. Branches nest through parentId. */
+export interface GraphBranch {
+  id: string;
+  parentId: string | null;
+  domainId: string;
+  templateId: string;
+  label: string;
+  isSuggested: boolean;
+  defaultChildTemplateId: string | null;
+  sort: number;
 }
 
 export interface GraphPayload {
   capabilities: GraphCapability[];
   edges: GraphEdge[];
   ladders: GraphLadder[];
-  regions: GraphRegion[];
+  domains: GraphDomain[];
+  templates: GraphTemplate[];
+  branches: GraphBranch[];
+  /** Branch ids the user has added and not archived. */
+  activeBranchIds: string[];
 }
 
 export interface AssessmentView {
-  bindingId: string;
+  specificId: string | null;
   ladderId: string;
   descriptor: string;
   note: string | null;
@@ -81,21 +115,14 @@ export interface NodeState {
 }
 
 export interface StatePayload {
-  binding: string;
+  /** Keyed by InstanceKey. */
   nodes: Record<string, NodeState>;
-  regions: Record<string, Partial<Record<NodeStatus, number>>>;
-}
-
-export interface BindingSummary {
-  id: string;
-  label: string;
-  kind: string;
-  active: boolean;
+  domains: Record<string, Partial<Record<NodeStatus, number>>>;
 }
 
 export interface PutAssessmentInput {
   capabilityId: string;
-  bindingId: string;
+  specificId: string | null;
   ladderId: string;
   descriptor: string;
   note?: string | null;
@@ -103,7 +130,7 @@ export interface PutAssessmentInput {
 
 export interface AssessmentPayload {
   capabilityId: string;
-  bindingId: string;
+  specificId: string | null;
   ladderId: string;
   descriptor: string;
   note: string | null;
@@ -112,7 +139,7 @@ export interface AssessmentPayload {
 
 export interface DeleteAssessmentInput {
   capabilityId: string;
-  bindingId: string;
+  specificId: string | null;
   ladderId: string;
 }
 
@@ -120,16 +147,35 @@ export interface DeleteAssessmentResult {
   deleted: boolean;
 }
 
-export interface BindingsPayload {
-  bindings: BindingSummary[];
+export interface BranchSummary {
+  id: string;
+  parentId: string | null;
+  domainId: string;
+  templateId: string;
+  label: string;
+  isSuggested: boolean;
+  active: boolean;
 }
 
-export interface AddBindingResult {
-  binding: BindingSummary;
+export interface BranchCatalogPayload {
+  branches: BranchSummary[];
+}
+
+/** Add a catalog branch by id, or create one by label with an inherited template. */
+export interface AddBranchInput {
+  branchId?: string;
+  parentId?: string | null;
+  domainId?: string;
+  label?: string;
+  templateId?: string;
+}
+
+export interface AddBranchResult {
+  branch: BranchSummary;
   added: boolean;
 }
 
-export interface RemoveBindingResult {
-  bindingId: string;
-  deleted: boolean;
+export interface RemoveBranchResult {
+  branchId: string;
+  archived: boolean;
 }

@@ -4,6 +4,8 @@ import {
   boolean,
   check,
   foreignKey,
+  index,
+  integer,
   interval,
   jsonb,
   pgTable,
@@ -42,6 +44,69 @@ export const rung = pgTable(
   (t) => [primaryKey({ columns: [t.ladderId, t.pos] })],
 );
 
+/** A domain is a top-level spoke: Language, Knowledge, Motor, ... */
+export const domain = pgTable('domain', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  color: text('color'),
+  sort: integer('sort').notNull().default(0),
+});
+
+/** A template owns a reusable capability subtree. */
+export const template = pgTable(
+  'template',
+  {
+    id: text('id').primaryKey(),
+    domainId: text('domain_id')
+      .notNull()
+      .references(() => domain.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    kind: text('kind').notNull(),
+    sort: integer('sort').notNull().default(0),
+  },
+  (t) => [index('template_domain_idx').on(t.domainId)],
+);
+
+/** The branch catalog. Branches nest through parent_id. */
+export const specific = pgTable(
+  'specific',
+  {
+    id: text('id').primaryKey(),
+    parentId: text('parent_id'),
+    domainId: text('domain_id')
+      .notNull()
+      .references(() => domain.id, { onDelete: 'cascade' }),
+    templateId: text('template_id')
+      .notNull()
+      .references(() => template.id),
+    label: text('label').notNull(),
+    isSuggested: boolean('is_suggested').notNull().default(false),
+    defaultChildTemplateId: text('default_child_template_id').references(() => template.id),
+    sort: integer('sort').notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex('specific_parent_label_key').on(t.parentId, t.label).nullsNotDistinct(),
+    uniqueIndex('specific_domain_key').on(t.id, t.domainId),
+    index('specific_parent_idx').on(t.parentId),
+    index('specific_domain_idx').on(t.domainId),
+  ],
+);
+
+export const userSpecific = pgTable(
+  'user_specific',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => appUser.id, { onDelete: 'cascade' }),
+    specificId: text('specific_id')
+      .notNull()
+      .references(() => specific.id, { onDelete: 'cascade' }),
+    addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow(),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.specificId] })],
+);
+
 export const capability = pgTable(
   'capability',
   {
@@ -53,8 +118,18 @@ export const capability = pgTable(
     conditions: text('conditions'),
     staleAfter: interval('stale_after'),
     foundation: boolean('foundation').notNull().default(false),
+    domainId: text('domain_id')
+      .notNull()
+      .references(() => domain.id),
+    /** null means shared on the domain; set means owned by a template. */
+    templateId: text('template_id').references(() => template.id),
   },
-  (t) => [check('capability_kind_check', sql`${t.kind} in ('atom','group')`)],
+  (t) => [
+    check('capability_kind_check', sql`${t.kind} in ('atom','group')`),
+    uniqueIndex('capability_domain_key').on(t.id, t.domainId),
+    index('capability_domain_idx').on(t.domainId),
+    index('capability_template_idx').on(t.templateId),
+  ],
 );
 
 export const capabilityLadder = pgTable(
@@ -88,7 +163,6 @@ export const capabilityRung = pgTable(
       columns: [t.capabilityId, t.ladderId],
       foreignColumns: [capabilityLadder.capabilityId, capabilityLadder.ladderId],
     }).onDelete('cascade'),
-    // Sparse rungs: descriptors must sit on a rung the ladder declares.
     foreignKey({
       columns: [t.ladderId, t.pos],
       foreignColumns: [rung.ladderId, rung.pos],
@@ -96,23 +170,17 @@ export const capabilityRung = pgTable(
   ],
 );
 
-export const binding = pgTable('binding', {
-  id: text('id').primaryKey(),
-  label: text('label').notNull(),
-  kind: text('kind').notNull(),
-});
-
-export const userBinding = pgTable(
-  'user_binding',
+export const domainCapability = pgTable(
+  'domain_capability',
   {
-    userId: uuid('user_id')
+    domainId: text('domain_id')
       .notNull()
-      .references(() => appUser.id, { onDelete: 'cascade' }),
-    bindingId: text('binding_id')
+      .references(() => domain.id, { onDelete: 'cascade' }),
+    capabilityId: text('capability_id')
       .notNull()
-      .references(() => binding.id),
+      .references(() => capability.id, { onDelete: 'cascade' }),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.bindingId] })],
+  (t) => [primaryKey({ columns: [t.domainId, t.capabilityId] })],
 );
 
 export const edge = pgTable(
@@ -126,15 +194,9 @@ export const edge = pgTable(
       .references(() => capability.id, { onDelete: 'cascade' }),
     kind: text('kind').notNull(),
     role: text('role').notNull().default('required'),
-    bindingId: text('binding_id').references(() => binding.id),
   },
   (t) => [
-    uniqueIndex('edge_generic_key')
-      .on(t.src, t.dst, t.kind)
-      .where(sql`${t.bindingId} is null`),
-    uniqueIndex('edge_bound_key')
-      .on(t.src, t.dst, t.kind, t.bindingId)
-      .where(sql`${t.bindingId} is not null`),
+    primaryKey({ columns: [t.src, t.dst, t.kind] }),
     check(
       'edge_kind_check',
       sql`${t.kind} in ('part_of','member_of','specializes','requires','suggests')`,
@@ -146,25 +208,6 @@ export const edge = pgTable(
   ],
 );
 
-export const region = pgTable('region', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  color: text('color'),
-});
-
-export const regionCapability = pgTable(
-  'region_capability',
-  {
-    regionId: text('region_id')
-      .notNull()
-      .references(() => region.id, { onDelete: 'cascade' }),
-    capabilityId: text('capability_id')
-      .notNull()
-      .references(() => capability.id, { onDelete: 'cascade' }),
-  },
-  (t) => [primaryKey({ columns: [t.regionId, t.capabilityId] })],
-);
-
 export const assessment = pgTable(
   'assessment',
   {
@@ -172,20 +215,31 @@ export const assessment = pgTable(
       .notNull()
       .references(() => appUser.id, { onDelete: 'cascade' }),
     capabilityId: text('capability_id').notNull(),
-    bindingId: text('binding_id')
+    /** null means a shared capability; set means a branch instance. */
+    specificId: text('specific_id'),
+    domainId: text('domain_id')
       .notNull()
-      .default('global')
-      .references(() => binding.id),
+      .references(() => domain.id),
     ladderId: text('ladder_id').notNull(),
     rung: smallint('rung').notNull(),
     note: text('note'),
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    primaryKey({ columns: [t.userId, t.capabilityId, t.bindingId, t.ladderId] }),
+    uniqueIndex('assessment_identity')
+      .on(t.userId, t.capabilityId, t.specificId, t.ladderId)
+      .nullsNotDistinct(),
     foreignKey({
       columns: [t.capabilityId, t.ladderId, t.rung],
       foreignColumns: [capabilityRung.capabilityId, capabilityRung.ladderId, capabilityRung.pos],
+    }),
+    foreignKey({
+      columns: [t.capabilityId, t.domainId],
+      foreignColumns: [capability.id, capability.domainId],
+    }),
+    foreignKey({
+      columns: [t.specificId, t.domainId],
+      foreignColumns: [specific.id, specific.domainId],
     }),
   ],
 );
