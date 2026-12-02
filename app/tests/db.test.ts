@@ -46,9 +46,9 @@ function runPipeline(command: 'migrate' | 'seed'): void {
 function descriptorFor(graph: GraphPayload, capabilityId: string, ladderId: string): string {
   const capability = graph.capabilities.find((item) => item.id === capabilityId);
   if (!capability) throw new Error(`missing capability ${capabilityId}`);
-  const rung = capability.rungs.find((item) => item.ladderId === ladderId);
-  if (!rung) throw new Error(`missing rung ${capabilityId}/${ladderId}`);
-  return rung.descriptor;
+  const rungs = capability.rungs.filter((item) => item.ladderId === ladderId);
+  if (rungs.length === 0) throw new Error(`missing rung ${capabilityId}/${ladderId}`);
+  return rungs[rungs.length - 1].descriptor;
 }
 
 beforeAll(async () => {
@@ -215,30 +215,30 @@ describeDb('assessments', () => {
 
   it('requires a branch for a template capability', async () => {
     const graph = await repository!.getGraph();
-    const ladder = graph.capabilities.find((item) => item.id === 'can-read-written-text')!
+    const ladder = graph.capabilities.find((item) => item.id === 'can-introduce-yourself')!
       .primaryLadderId!;
 
     await expect(
       repository!.upsertAssessment({
-        capabilityId: 'can-read-written-text',
+        capabilityId: 'can-introduce-yourself',
         specificId: null,
         ladderId: ladder,
-        descriptor: descriptorFor(graph, 'can-read-written-text', ladder),
+        descriptor: descriptorFor(graph, 'can-introduce-yourself', ladder),
       }),
     ).rejects.toMatchObject({ status: 400 });
   });
 
   it('rejects an assessment on a branch the user has not added', async () => {
     const graph = await repository!.getGraph();
-    const ladder = graph.capabilities.find((item) => item.id === 'can-read-written-text')!
+    const ladder = graph.capabilities.find((item) => item.id === 'can-introduce-yourself')!
       .primaryLadderId!;
 
     await expect(
       repository!.upsertAssessment({
-        capabilityId: 'can-read-written-text',
+        capabilityId: 'can-introduce-yourself',
         specificId: 'language/japanese',
         ladderId: ladder,
-        descriptor: descriptorFor(graph, 'can-read-written-text', ladder),
+        descriptor: descriptorFor(graph, 'can-introduce-yourself', ladder),
       }),
     ).rejects.toMatchObject({ status: 400 });
   });
@@ -262,12 +262,12 @@ describeDb('assessments', () => {
   it('rejects a descriptor that is not authored', async () => {
     await repository!.addBranch({ branchId: 'language/japanese' });
     const graph = await repository!.getGraph();
-    const ladder = graph.capabilities.find((item) => item.id === 'can-read-written-text')!
+    const ladder = graph.capabilities.find((item) => item.id === 'can-introduce-yourself')!
       .primaryLadderId!;
 
     await expect(
       repository!.upsertAssessment({
-        capabilityId: 'can-read-written-text',
+        capabilityId: 'can-introduce-yourself',
         specificId: 'language/japanese',
         ladderId: ladder,
         descriptor: 'not an authored descriptor',
@@ -278,23 +278,23 @@ describeDb('assessments', () => {
   it('deletes an assessment', async () => {
     await repository!.addBranch({ branchId: 'language/japanese' });
     const graph = await repository!.getGraph();
-    const ladder = graph.capabilities.find((item) => item.id === 'can-read-written-text')!
+    const ladder = graph.capabilities.find((item) => item.id === 'can-introduce-yourself')!
       .primaryLadderId!;
     await repository!.upsertAssessment({
-      capabilityId: 'can-read-written-text',
+      capabilityId: 'can-introduce-yourself',
       specificId: 'language/japanese',
       ladderId: ladder,
-      descriptor: descriptorFor(graph, 'can-read-written-text', ladder),
+      descriptor: descriptorFor(graph, 'can-introduce-yourself', ladder),
     });
 
     const result = await repository!.deleteAssessment({
-      capabilityId: 'can-read-written-text',
+      capabilityId: 'can-introduce-yourself',
       specificId: 'language/japanese',
       ladderId: ladder,
     });
 
     expect(result.deleted).toBe(true);
     const state = await repository!.getState();
-    expect(state.nodes['can-read-written-text@language/japanese'].status).toBe('unassessed');
+    expect(state.nodes['can-introduce-yourself@language/japanese'].status).toBe('unassessed');
   });
 });

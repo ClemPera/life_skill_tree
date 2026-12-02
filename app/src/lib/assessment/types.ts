@@ -53,6 +53,7 @@ export interface DomainRecord {
   id: string;
   name: string;
   color: string | null;
+  sort: number;
 }
 
 export interface DomainCapabilityRecord {

@@ -31,8 +31,8 @@ export const TOOL: LadderRecord = {
 export const NOW = new Date('2026-06-01T00:00:00.000Z');
 
 export const DOMAINS: DomainRecord[] = [
-  { id: 'language', name: 'Language', color: '#3b82f6' },
-  { id: 'knowledge', name: 'Knowledge', color: '#06b6d4' },
+  { id: 'language', name: 'Language', color: '#3b82f6', sort: 1 },
+  { id: 'knowledge', name: 'Knowledge', color: '#06b6d4', sort: 2 },
 ];
 
 interface AtomOptions {

@@ -229,8 +229,8 @@ async function loadGraphData(userId: string): Promise<GraphData> {
         ),
     },
     domains: domainRows
-      .map((row) => ({ id: row.id, name: row.name, color: row.color }))
-      .sort((a, b) => a.id.localeCompare(b.id)),
+      .map((row) => ({ id: row.id, name: row.name, color: row.color, sort: row.sort }))
+      .sort((a, b) => a.sort - b.sort || a.id.localeCompare(b.id)),
     domainCapabilities: domainCapabilityRows,
     templates: templateRows.sort((a, b) => a.sort - b.sort || a.id.localeCompare(b.id)),
     branches: branchRows.sort((a, b) => a.sort - b.sort || a.id.localeCompare(b.id)),
@@ -271,7 +271,7 @@ export async function getGraph(): Promise<GraphPayload> {
       name: item.name,
       family: item.family,
     })),
-    domains: data.domains.map((item) => ({ ...item, sort: 0 })),
+    domains: data.domains.map((item) => ({ ...item })),
     templates: data.templates,
     branches: data.branches,
     activeBranchIds: data.activeBranchIds,
