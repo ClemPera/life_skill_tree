@@ -90,7 +90,7 @@ def test_rung_pruned_when_content_removes_it(url: str) -> None:
     assert count == 2
 
 
-def test_membership_pruned_for_present_capability_only(url: str) -> None:
+def test_membership_pruned_and_absent_capabilities_deleted(url: str) -> None:
     present = capability(cid="can-read-a-book", domains=("knowledge",))
     absent = capability(
         cid="can-write-a-letter",
@@ -133,7 +133,7 @@ def test_membership_pruned_for_present_capability_only(url: str) -> None:
             ).fetchall()
         }
     assert present_domains == {"language"}
-    assert absent_domains == {"language", "knowledge"}
+    assert absent_domains == set()
 
 
 def test_assessment_preflight_refuses_then_allows(url: str) -> None:

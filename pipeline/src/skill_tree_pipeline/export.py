@@ -7,7 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from .db import PipelineError, connect, database_url
+from .db import connect, database_url
 
 EDGE_KINDS = ("part_of", "member_of", "specializes", "requires", "suggests")
 
@@ -118,8 +118,7 @@ def _capability(data: dict[str, Any], capability_id: str) -> dict[str, Any]:
 def export(url: str | None = None, content_dir: Path | None = None) -> int:
     url = database_url(url)
     root = Path(content_dir) if content_dir is not None else Path("content")
-    if not root.is_dir():
-        raise PipelineError(f"content directory not found: {root}")
+    root.mkdir(parents=True, exist_ok=True)
     with connect(url) as conn:
         data = _read(conn)
 
