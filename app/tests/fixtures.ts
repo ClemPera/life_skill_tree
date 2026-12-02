@@ -1,14 +1,15 @@
 import type {
   AssessmentRecord,
+  BranchRecord,
   CapabilityRecord,
   CapabilityRung,
+  DomainCapabilityRecord,
+  DomainRecord,
   EdgeKind,
   EdgeRecord,
   EdgeRole,
   Graph,
   LadderRecord,
-  RegionCapabilityRecord,
-  RegionRecord,
 } from '../src/lib/assessment/types';
 
 export const CEFR: LadderRecord = {
@@ -29,15 +30,17 @@ export const TOOL: LadderRecord = {
 
 export const NOW = new Date('2026-06-01T00:00:00.000Z');
 
-export const REGIONS: RegionRecord[] = [
+export const DOMAINS: DomainRecord[] = [
   { id: 'language', name: 'Language', color: '#3b82f6' },
-  { id: 'tool', name: 'Tool', color: '#8b5cf6' },
+  { id: 'knowledge', name: 'Knowledge', color: '#06b6d4' },
 ];
 
 interface AtomOptions {
   ladderId?: string;
   positions?: number[];
   staleAfterMonths?: number | null;
+  domainId?: string;
+  templateId?: string | null;
 }
 
 export function atom(id: string, options: AtomOptions = {}): CapabilityRecord {
@@ -52,19 +55,23 @@ export function atom(id: string, options: AtomOptions = {}): CapabilityRecord {
     id,
     kind: 'atom',
     title: id,
+    domainId: options.domainId ?? 'language',
+    templateId: options.templateId ?? null,
     staleAfterMonths: options.staleAfterMonths ?? null,
     primaryLadderId: ladderId,
     rungs,
   };
 }
 
-export function group(id: string, ladderId = 'cefr'): CapabilityRecord {
+export function group(id: string, options: AtomOptions = {}): CapabilityRecord {
   return {
     id,
     kind: 'group',
     title: id,
+    domainId: options.domainId ?? 'language',
+    templateId: options.templateId ?? null,
     staleAfterMonths: null,
-    primaryLadderId: ladderId,
+    primaryLadderId: options.ladderId ?? 'cefr',
     rungs: [],
   };
 }
@@ -72,7 +79,6 @@ export function group(id: string, ladderId = 'cefr'): CapabilityRecord {
 interface CompositionOptions {
   kind?: EdgeKind;
   role?: EdgeRole;
-  bindingId?: string | null;
 }
 
 export function composition(
@@ -85,7 +91,6 @@ export function composition(
     dst: parentId,
     kind: options.kind ?? 'member_of',
     role: options.role ?? 'required',
-    bindingId: options.bindingId ?? null,
   };
 }
 
@@ -97,7 +102,7 @@ export function makeGraph(
 }
 
 interface AssessmentOptions {
-  bindingId?: string;
+  specificId?: string | null;
   ladderId?: string;
   confirmedAt?: Date;
   note?: string | null;
@@ -110,7 +115,7 @@ export function assessment(
 ): AssessmentRecord {
   return {
     capabilityId,
-    bindingId: options.bindingId ?? 'global',
+    specificId: options.specificId ?? null,
     ladderId: options.ladderId ?? 'cefr',
     rung,
     note: options.note ?? null,
@@ -118,9 +123,22 @@ export function assessment(
   };
 }
 
+export function branch(
+  id: string,
+  templateId: string,
+  options: { parentId?: string | null; domainId?: string } = {},
+): BranchRecord {
+  return {
+    id,
+    parentId: options.parentId ?? null,
+    domainId: options.domainId ?? 'language',
+    templateId,
+  };
+}
+
 export function membership(
-  regionId: string,
+  domainId: string,
   capabilityId: string,
-): RegionCapabilityRecord {
-  return { regionId, capabilityId };
+): DomainCapabilityRecord {
+  return { domainId, capabilityId };
 }

@@ -2,13 +2,13 @@ import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import {
   ApiClientError,
-  addBinding,
+  addBranch,
   deleteAssessment,
-  getBindings,
+  getBranches,
   getGraph,
   getState,
   putAssessment,
-  removeBinding,
+  removeBranch,
 } from '../src/lib/api/client';
 import type { GraphPayload, StatePayload } from '../src/lib/api/types';
 
@@ -44,7 +44,10 @@ describe('client requests', () => {
       capabilities: [],
       edges: [],
       ladders: [],
-      regions: [],
+      domains: [],
+      templates: [],
+      branches: [],
+      activeBranchIds: [],
     };
     const fetchMock = installFetch(() => jsonResponse(payload));
 
@@ -57,34 +60,42 @@ describe('client requests', () => {
     expect(init?.method).toBeUndefined();
   });
 
-  it('getState reads /api/state with the binding query', async () => {
-    const payload: StatePayload = { binding: 'ja', nodes: {}, regions: {} };
+  it('getState reads /api/state without a query', async () => {
+    const payload: StatePayload = { nodes: {}, domains: {} };
     const fetchMock = installFetch(() => jsonResponse(payload));
 
-    const result = await getState('ja');
+    const result = await getState();
 
     expect(result).toEqual(payload);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('/api/state?binding=ja');
+    expect(url).toBe('/api/state');
     expect(init).toMatchObject({ cache: 'no-store' });
   });
 
-  it('getBindings reads /api/bindings and unwraps the list', async () => {
-    const bindings = [
-      { id: 'global', label: 'Global', kind: 'language', active: true },
+  it('getBranches reads /api/branches and unwraps the list', async () => {
+    const branches = [
+      {
+        id: 'language/japanese',
+        parentId: null,
+        domainId: 'language',
+        templateId: 'language.natural',
+        label: 'Japanese',
+        isSuggested: true,
+        active: true,
+      },
     ];
-    const fetchMock = installFetch(() => jsonResponse({ bindings }));
+    const fetchMock = installFetch(() => jsonResponse({ branches }));
 
-    const result = await getBindings();
+    const result = await getBranches();
 
-    expect(result).toEqual(bindings);
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/bindings');
+    expect(result).toEqual(branches);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/branches');
   });
 
   it('putAssessment PUTs the JSON body', async () => {
     const saved = {
       capabilityId: 'can-decode-hiragana',
-      bindingId: 'ja',
+      specificId: 'language/japanese/script',
       ladderId: 'cefr',
       descriptor: 'reads any hiragana word',
       note: 'kept',
@@ -93,7 +104,7 @@ describe('client requests', () => {
     const fetchMock = installFetch(() => jsonResponse(saved));
     const input = {
       capabilityId: 'can-decode-hiragana',
-      bindingId: 'ja',
+      specificId: 'language/japanese/script',
       ladderId: 'cefr',
       descriptor: 'reads any hiragana word',
       note: 'kept',
@@ -113,7 +124,7 @@ describe('client requests', () => {
     const fetchMock = installFetch(() => jsonResponse({ deleted: true }));
     const input = {
       capabilityId: 'can-decode-hiragana',
-      bindingId: 'ja',
+      specificId: null,
       ladderId: 'cefr',
     };
 
@@ -126,47 +137,56 @@ describe('client requests', () => {
     expect(JSON.parse(init?.body as string)).toEqual(input);
   });
 
-  it('addBinding POSTs the binding id', async () => {
+  it('addBranch POSTs the branch input', async () => {
     const payload = {
-      binding: { id: 'ja', label: 'Japanese', kind: 'language', active: true },
+      branch: {
+        id: 'language/japanese',
+        parentId: null,
+        domainId: 'language',
+        templateId: 'language.natural',
+        label: 'Japanese',
+        isSuggested: false,
+        active: true,
+      },
       added: true,
     };
     const fetchMock = installFetch(() => jsonResponse(payload));
+    const input = { domainId: 'language', label: 'Japanese' };
 
-    const result = await addBinding('ja');
+    const result = await addBranch(input);
 
     expect(result).toEqual(payload);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('/api/bindings');
+    expect(url).toBe('/api/branches');
     expect(init?.method).toBe('POST');
-    expect(JSON.parse(init?.body as string)).toEqual({ bindingId: 'ja' });
+    expect(JSON.parse(init?.body as string)).toEqual(input);
   });
 
-  it('removeBinding DELETEs the binding path', async () => {
+  it('removeBranch DELETEs with the branch id in the body', async () => {
     const fetchMock = installFetch(() =>
-      jsonResponse({ bindingId: 'ja', deleted: true }),
+      jsonResponse({ branchId: 'language/japanese', archived: true }),
     );
 
-    const result = await removeBinding('ja');
+    const result = await removeBranch('language/japanese');
 
-    expect(result).toEqual({ bindingId: 'ja', deleted: true });
+    expect(result).toEqual({ branchId: 'language/japanese', archived: true });
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('/api/bindings/ja');
+    expect(url).toBe('/api/branches');
     expect(init?.method).toBe('DELETE');
-    expect(init?.body).toBeUndefined();
+    expect(JSON.parse(init?.body as string)).toEqual({ branchId: 'language/japanese' });
   });
 });
 
 describe('client errors', () => {
   it('turns a JSON error body into ApiClientError', async () => {
-    installFetch(() => jsonResponse({ error: 'Unknown binding "nope"' }, 404));
+    installFetch(() => jsonResponse({ error: 'Unknown branch "nope"' }, 404));
 
-    const caught = await captureError(() => getState('nope'));
+    const caught = await captureError(() => removeBranch('nope'));
 
     expect(caught).toBeInstanceOf(ApiClientError);
     const apiError = caught as ApiClientError;
     expect(apiError.status).toBe(404);
-    expect(apiError.message).toBe('Unknown binding "nope"');
+    expect(apiError.message).toBe('Unknown branch "nope"');
   });
 
   it('falls back to a generic message for a non-JSON error body', async () => {
@@ -189,14 +209,19 @@ describe('no numeric rung positions', () => {
           id: 'can-decode-hiragana',
           kind: 'atom',
           title: 'can decode hiragana',
-          regionIds: ['language'],
+          domainId: 'language',
+          templateId: 'language.script.japanese',
           primaryLadderId: 'cefr',
           rungs: [{ ladderId: 'cefr', descriptor: 'reads any hiragana word' }],
+          foundation: false,
         },
       ],
       edges: [],
       ladders: [],
-      regions: [],
+      domains: [{ id: 'language', name: 'Language', color: '#3b82f6', sort: 1 }],
+      templates: [],
+      branches: [],
+      activeBranchIds: [],
     };
     installFetch(() => jsonResponse(payload));
 
@@ -209,9 +234,8 @@ describe('no numeric rung positions', () => {
 
   it('serialises a state payload without a pos key', async () => {
     const payload: StatePayload = {
-      binding: 'ja',
       nodes: {
-        'can-decode-hiragana': {
+        'can-decode-hiragana@language/japanese/script': {
           status: 'solid',
           stale: false,
           confirmedAt: '2026-01-01T00:00:00.000Z',
@@ -219,7 +243,7 @@ describe('no numeric rung positions', () => {
           note: null,
           assessments: [
             {
-              bindingId: 'ja',
+              specificId: 'language/japanese/script',
               ladderId: 'cefr',
               descriptor: 'reads any hiragana word',
               note: null,
@@ -229,11 +253,11 @@ describe('no numeric rung positions', () => {
           gaps: [],
         },
       },
-      regions: { language: { solid: 1 } },
+      domains: { language: { solid: 1 } },
     };
     installFetch(() => jsonResponse(payload));
 
-    const state = await getState('ja');
+    const state = await getState();
 
     expect(JSON.stringify(state)).not.toContain('"pos"');
   });

@@ -1,5 +1,4 @@
-import { computeApplicability } from './applicability';
-import { indexGraph, isStale, solidityThreshold, type GraphIndex } from './model';
+import { indexGraph, instancesFor, instanceKey, isStale, solidityThreshold } from './model';
 import type {
   AssessmentRecord,
   AssessmentView,
@@ -21,41 +20,37 @@ const ROLE_ORDER: Record<EdgeRole, number> = {
   alternative: 3,
 };
 
-const COUNTED_STATUSES: NodeStatus[] = [
-  'solid',
-  'partial',
-  'blocked',
-  'unassessed',
-  'stale',
-];
+const COUNTED_STATUSES: NodeStatus[] = ['solid', 'partial', 'blocked', 'unassessed', 'stale'];
 
-function descriptorFor(
-  capability: CapabilityRecord,
-  ladderId: string,
-  pos: number,
-): string {
+function descriptorFor(capability: CapabilityRecord, ladderId: string, pos: number): string {
   return (
-    capability.rungs.find((rung) => rung.ladderId === ladderId && rung.pos === pos)
-      ?.descriptor ?? ''
+    capability.rungs.find((rung) => rung.ladderId === ladderId && rung.pos === pos)?.descriptor ??
+    ''
   );
 }
 
-function effectiveAssessments(
-  assessments: AssessmentRecord[],
-  binding: string,
-): Map<string, Map<string, AssessmentRecord>> {
-  const result = new Map<string, Map<string, AssessmentRecord>>();
-  for (const item of assessments) {
-    if (item.bindingId !== binding && item.bindingId !== 'global') continue;
-    const perCapability = result.get(item.capabilityId) ?? new Map<string, AssessmentRecord>();
-    const existing = perCapability.get(item.ladderId);
-    // Binding rows win per ladder; global is the fallback for each ladder.
-    if (!existing || (existing.bindingId === 'global' && item.bindingId === binding)) {
-      perCapability.set(item.ladderId, item);
-    }
-    result.set(item.capabilityId, perCapability);
-  }
-  return result;
+function assessmentViews(
+  capability: CapabilityRecord,
+  perLadder: Map<string, AssessmentRecord> | undefined,
+): AssessmentView[] {
+  if (!perLadder) return [];
+  return [...perLadder.values()]
+    .sort((a, b) => {
+      const primary = (ladderId: string) => (ladderId === capability.primaryLadderId ? 0 : 1);
+      return primary(a.ladderId) - primary(b.ladderId) || a.ladderId.localeCompare(b.ladderId);
+    })
+    .map((item) => ({
+      specificId: item.specificId,
+      ladderId: item.ladderId,
+      descriptor: descriptorFor(capability, item.ladderId, item.rung),
+      note: item.note,
+      confirmedAt: item.confirmedAt.toISOString(),
+    }));
+}
+
+function gapSort(a: GapView, b: GapView): number {
+  const role = ROLE_ORDER[a.role] - ROLE_ORDER[b.role];
+  return role !== 0 ? role : a.capabilityId.localeCompare(b.capabilityId);
 }
 
 function effectiveStatus(state: NodeStateView): NodeStatus {
@@ -69,57 +64,29 @@ function gapStatusOf(state: NodeStateView): GapStatus | null {
     : null;
 }
 
-function assessmentViews(
-  capability: CapabilityRecord,
-  perCapability: Map<string, AssessmentRecord> | undefined,
-): AssessmentView[] {
-  if (!perCapability) return [];
-  return [...perCapability.values()]
-    .sort((a, b) => {
-      const primary = (ladderId: string) =>
-        ladderId === capability.primaryLadderId ? 0 : 1;
-      return primary(a.ladderId) - primary(b.ladderId) || a.ladderId.localeCompare(b.ladderId);
-    })
-    .map((item) => ({
-      bindingId: item.bindingId,
-      ladderId: item.ladderId,
-      descriptor: descriptorFor(capability, item.ladderId, item.rung),
-      note: item.note,
-      confirmedAt: item.confirmedAt.toISOString(),
-    }));
-}
-
-function gapSort(a: GapView, b: GapView): number {
-  const role = ROLE_ORDER[a.role] - ROLE_ORDER[b.role];
-  return role !== 0 ? role : a.capabilityId.localeCompare(b.capabilityId);
-}
-
 export function computeState(input: StateInput): StateResult {
-  const index: GraphIndex = indexGraph(input.graph);
-  const applicability = computeApplicability(index, input.binding);
-  const effective = effectiveAssessments(input.assessments, input.binding);
+  const index = indexGraph(input.graph);
+
+  // instance key -> ladder id -> assessment. No fallback: an instance has its own state.
+  const effective = new Map<string, Map<string, AssessmentRecord>>();
+  for (const item of input.assessments) {
+    const key = instanceKey(item.capabilityId, item.specificId);
+    const per = effective.get(key) ?? new Map<string, AssessmentRecord>();
+    per.set(item.ladderId, item);
+    effective.set(key, per);
+  }
+
   const memo = new Map<string, NodeStateView>();
 
-  const computeNode = (id: string): NodeStateView => {
-    const cached = memo.get(id);
+  const computeNode = (id: string, specificId: string | null): NodeStateView => {
+    const key = instanceKey(id, specificId);
+    const cached = memo.get(key);
     if (cached) return cached;
     const capability = index.capabilities.get(id);
     if (!capability) throw new Error(`Unknown capability "${id}"`);
 
-    const perCapability = effective.get(id);
+    const perCapability = effective.get(key);
     const views = assessmentViews(capability, perCapability);
-    const isApplicable = applicability.get(id) ?? false;
-
-    if (!isApplicable) {
-      const view: NodeStateView = {
-        status: 'not_applicable',
-        stale: false,
-        assessments: views,
-        gaps: [],
-      };
-      memo.set(id, view);
-      return view;
-    }
 
     if (capability.kind === 'atom') {
       const primary = capability.primaryLadderId
@@ -131,13 +98,8 @@ export function computeState(input: StateInput): StateResult {
       const threshold = solidityThreshold(capability, index.ladders);
 
       if (!primary || !ladder || threshold === null) {
-        const view: NodeStateView = {
-          status: 'unassessed',
-          stale: false,
-          assessments: views,
-          gaps: [],
-        };
-        memo.set(id, view);
+        const view: NodeStateView = { status: 'unassessed', stale: false, assessments: views, gaps: [] };
+        memo.set(key, view);
         return view;
       }
 
@@ -154,15 +116,15 @@ export function computeState(input: StateInput): StateResult {
         assessments: views,
         gaps: [],
       };
-      memo.set(id, view);
+      memo.set(key, view);
       return view;
     }
 
-    const childEdges = (index.compositionByDst.get(id) ?? []).filter(
-      (edge) =>
-        (edge.bindingId === null || edge.bindingId === input.binding) &&
-        (applicability.get(edge.src) ?? false),
-    );
+    // Composition never crosses templates, so every child shares this instance's scope.
+    const childEdges = (index.compositionByDst.get(id) ?? []).filter((edge) => {
+      const child = index.capabilities.get(edge.src);
+      return child !== undefined && child.templateId === capability.templateId;
+    });
 
     if (childEdges.length === 0) {
       const view: NodeStateView = {
@@ -171,17 +133,18 @@ export function computeState(input: StateInput): StateResult {
         assessments: views,
         gaps: [],
       };
-      memo.set(id, view);
+      memo.set(key, view);
       return view;
     }
 
-    const children = childEdges.map((edge) => ({ edge, state: computeNode(edge.src) }));
+    const children = childEdges.map((edge) => ({
+      edge,
+      state: computeNode(edge.src, specificId),
+    }));
     const required = children.filter(
       (child) => child.edge.role === 'required' || child.edge.role === 'critical',
     );
     const staleRequired = required.filter((child) => child.state.stale);
-    // Group stale_after is inert; staleness comes only from required children.
-    // Stale-solid required children; stale gaps are surfaced in `gaps`.
     const staleChildren = staleRequired.filter(
       (child) => effectiveStatus(child.state) === 'solid',
     );
@@ -193,8 +156,7 @@ export function computeState(input: StateInput): StateResult {
       status = 'unassessed';
     } else if (
       children.some(
-        (child) =>
-          child.edge.role === 'critical' && effectiveStatus(child.state) !== 'solid',
+        (child) => child.edge.role === 'critical' && effectiveStatus(child.state) !== 'solid',
       )
     ) {
       status = 'blocked';
@@ -204,18 +166,16 @@ export function computeState(input: StateInput): StateResult {
       status = 'partial';
     }
 
-    const stale = staleRequired.length > 0;
-
     const gaps = children
       .flatMap<GapView>((child) => {
-        const status = gapStatusOf(child.state);
-        if (status === null) return [];
+        const gapStatus = gapStatusOf(child.state);
+        if (gapStatus === null) return [];
         return [
           {
             capabilityId: child.edge.src,
             role: child.edge.role,
             kind: child.edge.kind,
-            status,
+            status: gapStatus,
             stale: child.state.stale,
           },
         ];
@@ -225,31 +185,39 @@ export function computeState(input: StateInput): StateResult {
     const view: NodeStateView = {
       status,
       ...(status === 'stale' ? { baseStatus: 'solid' as const } : {}),
-      stale,
+      stale: staleRequired.length > 0,
       assessments: views,
       gaps,
       ...(staleChildren.length > 0
         ? { staleChildren: staleChildren.map((child) => child.edge.src).sort() }
         : {}),
     };
-    memo.set(id, view);
+    memo.set(key, view);
     return view;
   };
 
   const nodes: Record<string, NodeStateView> = {};
-  for (const id of [...index.capabilities.keys()].sort()) nodes[id] = computeNode(id);
-
-  const regions: Record<string, Partial<Record<NodeStatus, number>>> = {};
-  for (const region of input.regions) {
-    regions[region.id] = Object.fromEntries(COUNTED_STATUSES.map((status) => [status, 0]));
-  }
-  for (const membership of input.regionCapabilities) {
-    const state = computeNode(membership.capabilityId);
-    if (state.status === 'not_applicable') continue;
-    const counts = regions[membership.regionId] ?? {};
-    counts[state.status] = (counts[state.status] ?? 0) + 1;
-    regions[membership.regionId] = counts;
+  for (const capability of [...index.capabilities.values()].sort((a, b) => a.id.localeCompare(b.id))) {
+    for (const specificId of instancesFor(capability, input.activeBranches)) {
+      nodes[instanceKey(capability.id, specificId)] = computeNode(capability.id, specificId);
+    }
   }
 
-  return { nodes, regions };
+  const domains: Record<string, Partial<Record<NodeStatus, number>>> = {};
+  for (const domain of input.domains) {
+    domains[domain.id] = Object.fromEntries(COUNTED_STATUSES.map((status) => [status, 0]));
+  }
+  for (const membership of input.domainCapabilities) {
+    const capability = index.capabilities.get(membership.capabilityId);
+    if (!capability) continue;
+    for (const specificId of instancesFor(capability, input.activeBranches)) {
+      const state = nodes[instanceKey(capability.id, specificId)];
+      if (!state || state.status === 'not_applicable') continue;
+      const counts = domains[membership.domainId] ?? {};
+      counts[state.status] = (counts[state.status] ?? 0) + 1;
+      domains[membership.domainId] = counts;
+    }
+  }
+
+  return { nodes, domains };
 }

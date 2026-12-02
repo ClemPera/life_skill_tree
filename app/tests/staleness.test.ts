@@ -3,26 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { indexGraph, isStale, solidityThreshold, addMonths } from '../src/lib/assessment/model';
 import { computeState } from '../src/lib/assessment/rollup';
 import type { AssessmentRecord, CapabilityRecord } from '../src/lib/assessment/types';
-import {
-  NOW,
-  REGIONS,
-  assessment,
-  atom,
-  composition,
-  group,
-  makeGraph,
-} from './fixtures';
+import { DOMAINS, NOW, assessment, atom, composition, group, makeGraph } from './fixtures';
 
-function stateOf(
-  capabilities: CapabilityRecord[],
-  assessments: AssessmentRecord[],
-  binding = 'global',
-) {
+function stateOf(capabilities: CapabilityRecord[], assessments: AssessmentRecord[]) {
   return computeState({
     graph: makeGraph(capabilities, []),
-    regions: REGIONS,
-    regionCapabilities: [],
-    binding,
+    domains: DOMAINS,
+    domainCapabilities: [],
+    activeBranches: [],
     assessments,
     now: NOW,
   });
@@ -82,24 +70,17 @@ describe('staleness boundary', () => {
 
 describe('capability threshold ceiling', () => {
   it('caps the ladder threshold at the highest authored rung', () => {
-    const capabilities = [atom('a', { positions: [1, 2] })];
-    const index = indexGraph(makeGraph(capabilities, []));
-    const capability = index.capabilities.get('a');
-    expect(capability).toBeDefined();
-    expect(solidityThreshold(capability!, index.ladders)).toBe(2);
+    const index = indexGraph(makeGraph([atom('a', { positions: [1, 2] })], []));
+    expect(solidityThreshold(index.capabilities.get('a')!, index.ladders)).toBe(2);
   });
 
   it('uses the ladder threshold when the atom has enough rungs', () => {
-    const capabilities = [atom('a', { positions: [1, 2, 3, 4] })];
-    const index = indexGraph(makeGraph(capabilities, []));
+    const index = indexGraph(makeGraph([atom('a', { positions: [1, 2, 3, 4] })], []));
     expect(solidityThreshold(index.capabilities.get('a')!, index.ladders)).toBe(3);
   });
 
   it('makes a sparse atom solid at its ceiling rung', () => {
-    const { nodes } = stateOf(
-      [atom('a', { positions: [1, 2] })],
-      [assessment('a', 2)],
-    );
+    const { nodes } = stateOf([atom('a', { positions: [1, 2] })], [assessment('a', 2)]);
     expect(nodes.a.status).toBe('solid');
   });
 
@@ -124,7 +105,6 @@ describe('atom staleness paths', () => {
     );
     expect(nodes.a.status).toBe('stale');
     expect(nodes.a.baseStatus).toBe('solid');
-    expect(nodes.a.stale).toBe(true);
   });
 
   it('reports a stale partial assessment as stale with baseStatus partial', () => {
@@ -178,12 +158,14 @@ describe('atom staleness paths', () => {
   });
 
   it('propagates staleness from a required child to its group', () => {
-    const capabilities = [group('g'), atom('a')];
     const { nodes } = computeState({
-      graph: makeGraph(capabilities, [composition('g', 'a')]),
-      regions: REGIONS,
-      regionCapabilities: [],
-      binding: 'global',
+      graph: makeGraph(
+        [group('g'), atom('a')],
+        [composition('g', 'a')],
+      ),
+      domains: DOMAINS,
+      domainCapabilities: [],
+      activeBranches: [],
       assessments: [
         assessment('a', 3, { confirmedAt: new Date('2024-01-01T00:00:00.000Z') }),
       ],
@@ -192,69 +174,5 @@ describe('atom staleness paths', () => {
     expect(nodes.a.status).toBe('stale');
     expect(nodes.g.status).toBe('stale');
     expect(nodes.g.staleChildren).toEqual(['a']);
-  });
-});
-
-describe('binding fallback', () => {
-  it('falls back to a global assessment when the binding has none', () => {
-    const { nodes } = stateOf(
-      [atom('a')],
-      [assessment('a', 3, { bindingId: 'global' })],
-      'ja',
-    );
-    expect(nodes.a.status).toBe('solid');
-    expect(nodes.a.confirmedAt).toBe('2026-05-01T00:00:00.000Z');
-  });
-
-  it('prefers the binding assessment over the global one', () => {
-    const assessments = [
-      assessment('a', 2, { bindingId: 'global' }),
-      assessment('a', 3, { bindingId: 'ja' }),
-    ];
-    const ja = stateOf([atom('a')], assessments, 'ja');
-    const global = stateOf([atom('a')], assessments, 'global');
-    expect(ja.nodes.a.status).toBe('solid');
-    expect(global.nodes.a.status).toBe('partial');
-  });
-
-  it('falls back per ladder when the binding only assesses a secondary ladder', () => {
-    const multi: CapabilityRecord = {
-      id: 'a',
-      kind: 'atom',
-      title: 'a',
-      staleAfterMonths: null,
-      primaryLadderId: 'cefr',
-      rungs: [
-        { ladderId: 'cefr', pos: 1, descriptor: 'cefr-1' },
-        { ladderId: 'cefr', pos: 2, descriptor: 'cefr-2' },
-        { ladderId: 'cefr', pos: 3, descriptor: 'cefr-3' },
-        { ladderId: 'bloom', pos: 5, descriptor: 'bloom-5' },
-      ],
-    };
-    const assessments = [
-      assessment('a', 3, { bindingId: 'global', ladderId: 'cefr' }),
-      assessment('a', 5, { bindingId: 'ja', ladderId: 'bloom' }),
-    ];
-    const { nodes } = stateOf([multi], assessments, 'ja');
-    expect(nodes.a.status).toBe('solid');
-    expect(nodes.a.assessments.map((view) => view.ladderId)).toEqual(['cefr', 'bloom']);
-    expect(nodes.a.assessments.map((view) => view.bindingId)).toEqual(['global', 'ja']);
-  });
-
-  it('keeps a not-applicable atom not applicable even when assessed', () => {
-    const capabilities = [atom('a'), group('p')];
-    const graph = makeGraph(capabilities, [
-      composition('p', 'a', { bindingId: 'ja' }),
-    ]);
-    const { nodes } = computeState({
-      graph,
-      regions: REGIONS,
-      regionCapabilities: [],
-      binding: 'ru',
-      assessments: [assessment('a', 3)],
-      now: NOW,
-    });
-    expect(nodes.a.status).toBe('not_applicable');
-    expect(nodes.a.stale).toBe(false);
   });
 });

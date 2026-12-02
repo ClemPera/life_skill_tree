@@ -4,38 +4,39 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   ApiClientError,
-  addBinding as addBindingRequest,
+  addBranch as addBranchRequest,
   deleteAssessment as deleteAssessmentRequest,
-  getBindings,
+  getBranches,
   getGraph,
   getState,
   putAssessment as putAssessmentRequest,
-  removeBinding as removeBindingRequest,
+  removeBranch as removeBranchRequest,
 } from './client';
 import type {
-  AddBindingResult,
+  AddBranchInput,
+  AddBranchResult,
   AssessmentPayload,
-  BindingSummary,
+  BranchSummary,
   DeleteAssessmentInput,
   DeleteAssessmentResult,
   GraphPayload,
   PutAssessmentInput,
-  RemoveBindingResult,
+  RemoveBranchResult,
   StatePayload,
 } from './types';
 
 export interface UseSkillDataResult {
   graph: GraphPayload | null;
   state: StatePayload | null;
-  bindings: BindingSummary[];
+  branches: BranchSummary[];
   loading: boolean;
   error: string | null;
   refreshing: boolean;
   refresh: () => Promise<void>;
   assess: (input: PutAssessmentInput) => Promise<AssessmentPayload>;
   removeAssessment: (input: DeleteAssessmentInput) => Promise<DeleteAssessmentResult>;
-  addBinding: (bindingId: string) => Promise<AddBindingResult>;
-  removeBinding: (bindingId: string) => Promise<RemoveBindingResult>;
+  addBranch: (input: AddBranchInput) => Promise<AddBranchResult>;
+  removeBranch: (branchId: string) => Promise<RemoveBranchResult>;
 }
 
 function errorMessage(error: unknown): string {
@@ -44,54 +45,58 @@ function errorMessage(error: unknown): string {
   return 'Request failed';
 }
 
-export function useSkillData(binding: string): UseSkillDataResult {
+export function useSkillData(): UseSkillDataResult {
   const [graph, setGraph] = useState<GraphPayload | null>(null);
   const [state, setState] = useState<StatePayload | null>(null);
-  const [bindings, setBindings] = useState<BindingSummary[]>([]);
+  const [branches, setBranches] = useState<BranchSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const bindingRef = useRef(binding);
   const stateSeq = useRef(0);
   const graphLoaded = useRef(false);
-  const bindingsLoaded = useRef(false);
+  const branchesLoaded = useRef(false);
   const stateLoaded = useRef(false);
   const firstStateSettled = useRef(false);
 
   const maybeFinishLoading = useCallback(() => {
-    if (graphLoaded.current && bindingsLoaded.current && stateLoaded.current) {
+    if (graphLoaded.current && branchesLoaded.current && stateLoaded.current) {
       setLoading(false);
     }
   }, []);
 
-  const loadState = useCallback(
-    async (targetBinding: string) => {
-      const seq = ++stateSeq.current;
-      if (firstStateSettled.current) setRefreshing(true);
-      try {
-        const next = await getState(targetBinding);
-        if (seq !== stateSeq.current) return;
-        setState(next);
-        setError(null);
-      } catch (loadError) {
-        if (seq !== stateSeq.current) return;
-        setError(errorMessage(loadError));
-      } finally {
-        if (seq === stateSeq.current) {
-          firstStateSettled.current = true;
-          stateLoaded.current = true;
-          setRefreshing(false);
-          maybeFinishLoading();
-        }
-      }
-    },
-    [maybeFinishLoading],
-  );
-
-  const reloadBindings = useCallback(async () => {
+  const loadState = useCallback(async () => {
+    const seq = ++stateSeq.current;
+    if (firstStateSettled.current) setRefreshing(true);
     try {
-      setBindings(await getBindings());
+      const next = await getState();
+      if (seq !== stateSeq.current) return;
+      setState(next);
+      setError(null);
+    } catch (loadError) {
+      if (seq !== stateSeq.current) return;
+      setError(errorMessage(loadError));
+    } finally {
+      if (seq === stateSeq.current) {
+        firstStateSettled.current = true;
+        stateLoaded.current = true;
+        setRefreshing(false);
+        maybeFinishLoading();
+      }
+    }
+  }, [maybeFinishLoading]);
+
+  const reloadGraph = useCallback(async () => {
+    try {
+      setGraph(await getGraph());
+    } catch (loadError) {
+      setError(errorMessage(loadError));
+    }
+  }, []);
+
+  const reloadBranches = useCallback(async () => {
+    try {
+      setBranches(await getBranches());
     } catch (loadError) {
       setError(errorMessage(loadError));
     }
@@ -114,42 +119,38 @@ export function useSkillData(binding: string): UseSkillDataResult {
       }
     };
 
-    const loadBindingsData = async () => {
+    const loadBranchesData = async () => {
       try {
-        const next = await getBindings();
-        if (!cancelled) setBindings(next);
+        const next = await getBranches();
+        if (!cancelled) setBranches(next);
       } catch (loadError) {
         if (!cancelled) setError(errorMessage(loadError));
       } finally {
         if (!cancelled) {
-          bindingsLoaded.current = true;
+          branchesLoaded.current = true;
           maybeFinishLoading();
         }
       }
     };
 
     void loadGraphData();
-    void loadBindingsData();
+    void loadBranchesData();
+    void loadState();
 
     return () => {
       cancelled = true;
     };
-  }, [maybeFinishLoading]);
-
-  useEffect(() => {
-    bindingRef.current = binding;
-    void loadState(binding);
-  }, [binding, loadState]);
+  }, [maybeFinishLoading, loadState]);
 
   const refresh = useCallback(async () => {
-    await loadState(bindingRef.current);
+    await loadState();
   }, [loadState]);
 
   const assess = useCallback(
     async (input: PutAssessmentInput) => {
       try {
         const result = await putAssessmentRequest(input);
-        await loadState(bindingRef.current);
+        await loadState();
         return result;
       } catch (mutationError) {
         setError(errorMessage(mutationError));
@@ -163,7 +164,7 @@ export function useSkillData(binding: string): UseSkillDataResult {
     async (input: DeleteAssessmentInput) => {
       try {
         const result = await deleteAssessmentRequest(input);
-        await loadState(bindingRef.current);
+        await loadState();
         return result;
       } catch (mutationError) {
         setError(errorMessage(mutationError));
@@ -173,45 +174,45 @@ export function useSkillData(binding: string): UseSkillDataResult {
     [loadState],
   );
 
-  const addBinding = useCallback(
-    async (bindingId: string) => {
+  const addBranch = useCallback(
+    async (input: AddBranchInput) => {
       try {
-        const result = await addBindingRequest(bindingId);
-        await Promise.all([reloadBindings(), loadState(bindingRef.current)]);
+        const result = await addBranchRequest(input);
+        await Promise.all([reloadGraph(), reloadBranches(), loadState()]);
         return result;
       } catch (mutationError) {
         setError(errorMessage(mutationError));
         throw mutationError;
       }
     },
-    [loadState, reloadBindings],
+    [loadState, reloadBranches, reloadGraph],
   );
 
-  const removeBinding = useCallback(
-    async (bindingId: string) => {
+  const removeBranch = useCallback(
+    async (branchId: string) => {
       try {
-        const result = await removeBindingRequest(bindingId);
-        await Promise.all([reloadBindings(), loadState(bindingRef.current)]);
+        const result = await removeBranchRequest(branchId);
+        await Promise.all([reloadGraph(), reloadBranches(), loadState()]);
         return result;
       } catch (mutationError) {
         setError(errorMessage(mutationError));
         throw mutationError;
       }
     },
-    [loadState, reloadBindings],
+    [loadState, reloadBranches, reloadGraph],
   );
 
   return {
     graph,
     state,
-    bindings,
+    branches,
     loading,
     error,
     refreshing,
     refresh,
     assess,
     removeAssessment,
-    addBinding,
-    removeBinding,
+    addBranch,
+    removeBranch,
   };
 }

@@ -13,6 +13,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -85,7 +86,7 @@ export const specific = pgTable(
     sort: integer('sort').notNull().default(0),
   },
   (t) => [
-    uniqueIndex('specific_parent_label_key').on(t.parentId, t.label).nullsNotDistinct(),
+    unique('specific_parent_label_key').on(t.parentId, t.label).nullsNotDistinct(),
     uniqueIndex('specific_domain_key').on(t.id, t.domainId),
     index('specific_parent_idx').on(t.parentId),
     index('specific_domain_idx').on(t.domainId),
@@ -226,7 +227,7 @@ export const assessment = pgTable(
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex('assessment_identity')
+    unique('assessment_identity')
       .on(t.userId, t.capabilityId, t.specificId, t.ladderId)
       .nullsNotDistinct(),
     foreignKey({

@@ -1,5 +1,6 @@
 import {
   errorResponse,
+  nullableString,
   optionalString,
   readJsonObject,
   requireString,
@@ -13,7 +14,7 @@ export async function PUT(request: Request): Promise<Response> {
     const body = await readJsonObject(request);
     const saved = await upsertAssessment({
       capabilityId: requireString(body, 'capabilityId'),
-      bindingId: requireString(body, 'bindingId'),
+      specificId: nullableString(body, 'specificId'),
       ladderId: requireString(body, 'ladderId'),
       descriptor: requireString(body, 'descriptor'),
       note: optionalString(body, 'note'),
@@ -29,7 +30,7 @@ export async function DELETE(request: Request): Promise<Response> {
     const body = await readJsonObject(request);
     const result = await deleteAssessment({
       capabilityId: requireString(body, 'capabilityId'),
-      bindingId: requireString(body, 'bindingId'),
+      specificId: nullableString(body, 'specificId'),
       ladderId: requireString(body, 'ladderId'),
     });
     return Response.json(result);

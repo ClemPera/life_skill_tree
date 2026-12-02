@@ -1,4 +1,4 @@
-import type { CapabilityRecord, EdgeRecord, Graph, LadderRecord } from './types';
+import type { BranchRecord, CapabilityRecord, EdgeRecord, Graph, LadderRecord } from './types';
 
 const COMPOSITION_KINDS = new Set(['part_of', 'member_of']);
 
@@ -24,6 +24,22 @@ export function indexGraph(graph: Graph): GraphIndex {
     compositionByDst.set(edge.dst, byDst);
   }
   return { capabilities, ladders, compositionBySrc, compositionByDst };
+}
+
+/** Shared capabilities use the bare id; branched ones append the branch. */
+export function instanceKey(capabilityId: string, specificId: string | null): string {
+  return specificId === null ? capabilityId : `${capabilityId}@${specificId}`;
+}
+
+/** Which branch instances a capability exists in. */
+export function instancesFor(
+  capability: CapabilityRecord,
+  activeBranches: BranchRecord[],
+): (string | null)[] {
+  if (capability.templateId === null) return [null];
+  return activeBranches
+    .filter((branch) => branch.templateId === capability.templateId)
+    .map((branch) => branch.id);
 }
 
 export function solidityThreshold(
@@ -52,9 +68,7 @@ export function addMonths(date: Date, months: number): Date {
       date.getUTCMilliseconds(),
     ),
   );
-  const lastDay = new Date(
-    Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0),
-  ).getUTCDate();
+  const lastDay = new Date(Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0)).getUTCDate();
   result.setUTCDate(Math.min(date.getUTCDate(), lastDay));
   return result;
 }

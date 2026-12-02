@@ -1,7 +1,6 @@
 import type {
   AssessmentPayload,
   AssessmentView,
-  BindingSummary,
   DeleteAssessmentInput,
   DeleteAssessmentResult,
   EdgeKind,
@@ -18,7 +17,6 @@ import type {
 export type {
   AssessmentPayload,
   AssessmentView,
-  BindingSummary,
   DeleteAssessmentInput,
   DeleteAssessmentResult,
   EdgeKind,
@@ -33,15 +31,8 @@ export type {
 };
 
 export type NodeKind = 'atom' | 'group';
-export type RegionCounts = StatePayload['regions'];
 
-export interface Region {
-  id: string;
-  name: string;
-  color: string;
-  ink: string;
-  wash: string;
-}
+export type TreeKind = 'you' | 'domain' | 'branch' | 'group' | 'atom';
 
 export interface Ladder {
   id: string;
@@ -49,70 +40,81 @@ export interface Ladder {
   family: string;
 }
 
-export interface CapabilityNode {
+export interface Domain {
   id: string;
+  name: string;
+  color: string;
+  ink: string;
+  wash: string;
+}
+
+export interface Branch {
+  id: string;
+  parentId: string | null;
+  domainId: string;
+  templateId: string;
+  label: string;
+}
+
+export interface CapabilityNode {
+  /** Instance key: `<capabilityId>` or `<capabilityId>@<branchId>`. */
+  key: string;
+  id: string;
+  specificId: string | null;
   kind: NodeKind;
   title: string;
-  region: string;
-  ladder: string;
-  summary?: string;
+  domainId: string;
+  templateId: string | null;
   primaryLadderId: string | null;
   rungs: { ladderId: string; descriptor: string }[];
 }
 
-export interface CanvasEdge {
-  id: string;
-  src: string;
-  dst: string;
-  kind: EdgeKind;
-  role: EdgeRole;
-  bindingId: string | null;
+export interface TreeNode {
+  key: string;
+  kind: TreeKind;
+  label: string;
+  depth: number;
+  domainId: string | null;
+  /** Instance key used to look up the node state. */
+  stateKey?: string;
+  capability?: CapabilityNode;
+  branch?: Branch;
+  children: TreeNode[];
+  /** Capability instances hidden inside a collapsed branch. */
+  hiddenCount?: number;
+  collapsed?: boolean;
 }
 
-export interface CanvasGraph {
-  nodes: CapabilityNode[];
-  byId: Record<string, CapabilityNode>;
-  edges: CanvasEdge[];
-  regions: Record<string, Region>;
-  regionOrder: string[];
+export interface SkillTree {
+  you: TreeNode;
+  domains: TreeNode[];
+  /** Every node by tree key, including the root. */
+  byKey: Record<string, TreeNode>;
+  branches: Record<string, Branch>;
+  domainsById: Record<string, Domain>;
   ladders: Record<string, Ladder>;
-  groupIds: string[];
-  /** Composition edges grouped by child: the group a node belongs to. */
-  parents: Record<string, CanvasEdge[]>;
-  /** Composition edges grouped by group: the members it contains. */
-  children: Record<string, CanvasEdge[]>;
-  descendantsOf: (groupId: string) => Set<string>;
-  ancestorsOf: (nodeId: string) => string[];
+  /** Cross-branch edges, used by the inspector only. */
+  edges: GraphPayload['edges'];
+}
+
+export interface BuildTreeOptions {
+  /** Whether a branch is expanded. Collapsed branches hide their capabilities. */
+  isExpanded?: (branchId: string, depth: number) => boolean;
 }
 
 const COMPOSITION_KINDS = new Set<EdgeKind>(['part_of', 'member_of']);
 
-const REGION_PALETTE: Record<string, { ink: string; wash: string }> = {
-  creative: { ink: '#4d7c0f', wash: 'rgba(132, 204, 22, 0.07)' },
-  domestic: { ink: '#9a6b12', wash: 'rgba(245, 158, 11, 0.07)' },
-  knowledge: { ink: '#0e7490', wash: 'rgba(6, 182, 212, 0.07)' },
-  language: { ink: '#2f5f94', wash: 'rgba(59, 130, 246, 0.07)' },
-  motor: { ink: '#b03a3a', wash: 'rgba(239, 68, 68, 0.06)' },
-  social: { ink: '#b0356f', wash: 'rgba(236, 72, 153, 0.06)' },
-  tool: { ink: '#6d4fb3', wash: 'rgba(139, 92, 246, 0.07)' },
+const DOMAIN_PALETTE: Record<string, { ink: string; wash: string }> = {
+  creative: { ink: '#a3b86c', wash: 'rgba(163, 184, 108, 0.10)' },
+  domestic: { ink: '#c8a35a', wash: 'rgba(200, 163, 90, 0.10)' },
+  knowledge: { ink: '#6fb3c9', wash: 'rgba(111, 179, 201, 0.10)' },
+  language: { ink: '#7fa3d1', wash: 'rgba(127, 163, 209, 0.10)' },
+  motor: { ink: '#cf8080', wash: 'rgba(207, 128, 128, 0.10)' },
+  social: { ink: '#c88aa8', wash: 'rgba(200, 138, 168, 0.10)' },
 };
 
-const BINDING_NATIVE: Record<string, string> = {
-  global: 'Global',
-  ja: '日本語',
-  ru: 'Русский',
-  guitar: 'Guitar',
-};
-
-const NODE_SUMMARIES: Record<string, string> = {
-  'can-read-written-text': 'Getting meaning from signs, menus, manuals, and stories.',
-  'can-hold-a-conversation': 'Holding your own in everyday exchanges.',
-  'can-decode-a-script': 'Turning marks on the page into sounds and words.',
-  'can-use-version-control': 'Keeping a history you can trust and share.',
-  'can-work-in-a-terminal': 'Moving around a machine with words instead of clicks.',
-  'can-write-code': 'Turning an intention into instructions a computer follows.',
-  'can-debug-a-program': 'Finding out why a program does the wrong thing.',
-};
+const FALLBACK_INK = '#a99f92';
+const FALLBACK_WASH = 'rgba(169, 159, 146, 0.10)';
 
 export const STATUS_ORDER: NodeStatus[] = [
   'solid',
@@ -122,6 +124,15 @@ export const STATUS_ORDER: NodeStatus[] = [
   'unassessed',
   'not_applicable',
 ];
+
+export const STATUS_LABELS: Record<NodeStatus, string> = {
+  solid: 'Solid',
+  partial: 'Partial',
+  stale: 'Stale',
+  blocked: 'Blocked',
+  unassessed: 'Unassessed',
+  not_applicable: 'Not applicable',
+};
 
 export const ROLE_LABELS: Record<EdgeRole, string> = {
   critical: 'Critical',
@@ -138,181 +149,247 @@ export const EDGE_LABELS: Record<EdgeKind, string> = {
   specializes: 'Specialises',
 };
 
-export function bindingNative(binding: BindingSummary): string {
-  return BINDING_NATIVE[binding.id] ?? binding.label;
-}
-
-export function regionStyle(id: string, name: string, color: string | null): Region {
-  const palette = REGION_PALETTE[id];
+export function domainStyle(id: string, name: string, color: string | null): Domain {
+  const palette = DOMAIN_PALETTE[id];
   return {
     id,
     name,
-    color: color ?? palette?.ink ?? '#6b6157',
-    ink: palette?.ink ?? '#6b6157',
-    wash: palette?.wash ?? 'rgba(38, 33, 26, 0.05)',
+    color: color ?? palette?.ink ?? FALLBACK_INK,
+    ink: palette?.ink ?? FALLBACK_INK,
+    wash: palette?.wash ?? FALLBACK_WASH,
   };
+}
+
+export function instanceKey(capabilityId: string, specificId: string | null): string {
+  return specificId === null ? capabilityId : `${capabilityId}@${specificId}`;
 }
 
 function unique(values: string[]): string[] {
   return [...new Set(values)];
 }
 
-export function buildCanvasGraph(payload: GraphPayload): CanvasGraph {
-  const populated = new Set<string>();
-  for (const capability of payload.capabilities) {
-    for (const regionId of capability.regionIds) populated.add(regionId);
-  }
+export function buildSkillTree(
+  payload: GraphPayload,
+  options: BuildTreeOptions = {},
+): SkillTree {
+  const isExpanded =
+    options.isExpanded ?? ((_branchId: string, depth: number) => depth <= 2);
 
-  const regions: Record<string, Region> = {};
-  const regionOrder: string[] = [];
-  for (const region of payload.regions) {
-    if (!populated.has(region.id)) continue;
-    regions[region.id] = regionStyle(region.id, region.name, region.color);
-    regionOrder.push(region.id);
-  }
-  for (const capability of payload.capabilities) {
-    for (const regionId of capability.regionIds) {
-      if (regions[regionId]) continue;
-      regions[regionId] = regionStyle(regionId, regionId, null);
-      regionOrder.push(regionId);
-    }
+  const domainsById: Record<string, Domain> = {};
+  const domainOrder: string[] = [];
+  for (const domain of [...payload.domains].sort((a, b) => a.sort - b.sort || a.id.localeCompare(b.id))) {
+    domainsById[domain.id] = domainStyle(domain.id, domain.name, domain.color);
+    domainOrder.push(domain.id);
   }
 
   const ladders: Record<string, Ladder> = {};
   for (const ladder of payload.ladders) ladders[ladder.id] = ladder;
 
-  const nodes: CapabilityNode[] = [];
+  const activeBranches = payload.branches.filter((branch) =>
+    payload.activeBranchIds.includes(branch.id),
+  );
+  const branches: Record<string, Branch> = {};
+  for (const branch of activeBranches) {
+    branches[branch.id] = {
+      id: branch.id,
+      parentId: branch.parentId,
+      domainId: branch.domainId,
+      templateId: branch.templateId,
+      label: branch.label,
+    };
+  }
+
+  const capabilities: CapabilityNode[] = [];
   for (const capability of payload.capabilities) {
-    const region = capability.regionIds.find((id) => regions[id]) ?? regionOrder[0];
-    if (!region) continue;
-    const primaryLadder = capability.primaryLadderId
-      ? ladders[capability.primaryLadderId]
-      : undefined;
-    nodes.push({
-      id: capability.id,
-      kind: capability.kind,
-      title: capability.title,
-      region,
-      ladder: primaryLadder?.name ?? '',
-      summary: NODE_SUMMARIES[capability.id],
-      primaryLadderId: capability.primaryLadderId,
-      rungs: capability.rungs.map((rung) => ({
-        ladderId: rung.ladderId,
-        descriptor: rung.descriptor,
-      })),
+    const specificIds: (string | null)[] =
+      capability.templateId === null
+        ? [null]
+        : activeBranches
+            .filter((branch) => branch.templateId === capability.templateId)
+            .map((branch) => branch.id);
+    for (const specificId of specificIds) {
+      capabilities.push({
+        key: instanceKey(capability.id, specificId),
+        id: capability.id,
+        specificId,
+        kind: capability.kind,
+        title: capability.title,
+        domainId: capability.domainId,
+        templateId: capability.templateId,
+        primaryLadderId: capability.primaryLadderId,
+        rungs: capability.rungs,
+      });
+    }
+  }
+
+  const capabilityByKey: Record<string, CapabilityNode> = {};
+  for (const capability of capabilities) capabilityByKey[capability.key] = capability;
+
+  const compositionByDst = new Map<string, GraphPayload['edges']>();
+  for (const edge of payload.edges) {
+    if (!COMPOSITION_KINDS.has(edge.kind)) continue;
+    const list = compositionByDst.get(edge.dst) ?? [];
+    list.push(edge);
+    compositionByDst.set(edge.dst, list);
+  }
+
+  const capabilityByKeyFor = (specificId: string | null) => {
+    const map = new Map<string, CapabilityNode>();
+    for (const capability of capabilities) {
+      if (capability.specificId === specificId) map.set(capability.id, capability);
+    }
+    return map;
+  };
+
+  /** Instances of a capability id within one scope. */
+  const instanceFor = (capabilityId: string, specificId: string | null): CapabilityNode | null => {
+    const direct = capabilityByKey[instanceKey(capabilityId, specificId)];
+    return direct ?? null;
+  };
+
+  const buildCapability = (
+    capability: CapabilityNode,
+    depth: number,
+    seen: Set<string>,
+  ): TreeNode => {
+    const node: TreeNode = {
+      key: capability.key,
+      kind: capability.kind === 'group' ? 'group' : 'atom',
+      label: capability.title,
+      depth,
+      domainId: capability.domainId,
+      stateKey: capability.key,
+      capability,
+      children: [],
+    };
+    if (capability.kind === 'atom' || seen.has(capability.key)) return node;
+
+    const nextSeen = new Set(seen).add(capability.key);
+    const children: TreeNode[] = [];
+    for (const edge of compositionByDst.get(capability.id) ?? []) {
+      const child = instanceFor(edge.src, capability.specificId);
+      if (!child) continue;
+      children.push(buildCapability(child, depth + 1, nextSeen));
+    }
+    node.children = children.sort((a, b) => a.label.localeCompare(b.label));
+    return node;
+  };
+
+  const rootCapabilities = (specificId: string | null, templateId: string | null): CapabilityNode[] => {
+    const scope = capabilityByKeyFor(specificId);
+    const hasParent = new Set<string>();
+    for (const edge of payload.edges) {
+      if (!COMPOSITION_KINDS.has(edge.kind)) continue;
+      if (scope.has(edge.src) && scope.has(edge.dst)) hasParent.add(edge.src);
+    }
+    return [...scope.values()]
+      .filter((capability) => {
+        if (capability.templateId !== templateId) return false;
+        return !hasParent.has(capability.id);
+      })
+      .sort((a, b) => a.title.localeCompare(b.title));
+  };
+
+  const capabilityCount = (node: TreeNode): number => {
+    if (node.kind === 'atom' || node.kind === 'group') return 1;
+    return node.children.reduce((total, child) => total + capabilityCount(child), 0);
+  };
+
+  const buildBranch = (branch: Branch, depth: number): TreeNode => {
+    const expanded = isExpanded(branch.id, depth);
+    const childBranches = activeBranches
+      .filter((candidate) => candidate.parentId === branch.id)
+      .sort((a, b) => a.label.localeCompare(b.label));
+    const node: TreeNode = {
+      key: `branch:${branch.id}`,
+      kind: 'branch',
+      label: branch.label,
+      depth,
+      domainId: branch.domainId,
+      branch,
+      children: [],
+      collapsed: !expanded,
+    };
+    if (!expanded) {
+      const roots = rootCapabilities(branch.id, branch.templateId);
+      node.hiddenCount =
+        roots.reduce(
+          (total, capability) =>
+            total + capabilityCount(buildCapability(capability, depth + 1, new Set())),
+          0,
+        ) + childBranches.reduce((total, child) => total + 1, 0);
+      return node;
+    }
+    const children: TreeNode[] = childBranches.map((child) => buildBranch(child, depth + 1));
+    for (const capability of rootCapabilities(branch.id, branch.templateId)) {
+      children.push(buildCapability(capability, depth + 1, new Set()));
+    }
+    node.children = children;
+    return node;
+  };
+
+  const domainNodes: TreeNode[] = [];
+  for (const domainId of domainOrder) {
+    const domain = domainsById[domainId];
+    const domainBranches = activeBranches
+      .filter((branch) => branch.domainId === domainId && branch.parentId === null)
+      .sort((a, b) => a.label.localeCompare(b.label));
+    const children: TreeNode[] = domainBranches.map((branch) => buildBranch(branches[branch.id], 2));
+    for (const capability of rootCapabilities(null, null).filter(
+      (candidate) => candidate.domainId === domainId,
+    )) {
+      children.push(buildCapability(capability, 2, new Set()));
+    }
+    domainNodes.push({
+      key: `domain:${domainId}`,
+      kind: 'domain',
+      label: domain.name,
+      depth: 1,
+      domainId,
+      children,
     });
   }
 
-  const byId: Record<string, CapabilityNode> = {};
-  for (const node of nodes) byId[node.id] = node;
-
-  const edges: CanvasEdge[] = payload.edges.map((edge, index) => ({
-    id: `${edge.src}~${edge.dst}~${edge.kind}~${index}`,
-    ...edge,
-  }));
-
-  const parents: Record<string, CanvasEdge[]> = {};
-  const children: Record<string, CanvasEdge[]> = {};
-  for (const edge of edges) {
-    if (!COMPOSITION_KINDS.has(edge.kind)) continue;
-    if (!byId[edge.src] || !byId[edge.dst]) continue;
-    (parents[edge.src] ??= []).push(edge);
-    (children[edge.dst] ??= []).push(edge);
-  }
-
-  const descendantsOf = (groupId: string): Set<string> => {
-    const seen = new Set<string>();
-    const stack = [...(children[groupId] ?? [])];
-    while (stack.length > 0) {
-      const item = stack.pop();
-      if (!item || seen.has(item.src)) continue;
-      seen.add(item.src);
-      stack.push(...(children[item.src] ?? []));
-    }
-    return seen;
+  const you: TreeNode = {
+    key: 'you',
+    kind: 'you',
+    label: 'You',
+    depth: 0,
+    domainId: null,
+    children: domainNodes,
   };
 
-  const ancestorsOf = (nodeId: string): string[] => {
-    const seen = new Set<string>();
-    const stack = [...(parents[nodeId] ?? [])];
-    while (stack.length > 0) {
-      const item = stack.pop();
-      if (!item || seen.has(item.dst)) continue;
-      seen.add(item.dst);
-      stack.push(...(parents[item.dst] ?? []));
-    }
-    return [...seen];
+  const byKey: Record<string, TreeNode> = {};
+  const walk = (node: TreeNode) => {
+    byKey[node.key] = node;
+    for (const child of node.children) walk(child);
   };
+  walk(you);
 
-  return {
-    nodes,
-    byId,
-    edges,
-    regions,
-    regionOrder,
-    ladders,
-    groupIds: nodes.filter((node) => node.kind === 'group').map((node) => node.id),
-    parents,
-    children,
-    descendantsOf,
-    ancestorsOf,
-  };
+  return { you, domains: domainNodes, byKey, branches, domainsById, ladders, edges: payload.edges };
 }
 
-/** Ladder ids that gate this node, walking down through groups. */
-export function scopedBindingIds(graph: CanvasGraph, nodeId: string): string[] {
-  const found = new Set<string>();
-  const walk = (id: string) => {
-    for (const edge of graph.parents[id] ?? []) {
-      if (edge.bindingId) found.add(edge.bindingId);
-    }
-    for (const edge of graph.children[id] ?? []) walk(edge.src);
-  };
-  walk(nodeId);
-  return [...found].sort();
+/** Ladder ids referenced by a node's rungs, primary first. */
+export function laddersFor(node: CapabilityNode): string[] {
+  const ids = unique(node.rungs.map((rung) => rung.ladderId));
+  if (!node.primaryLadderId) return ids.sort();
+  return [
+    node.primaryLadderId,
+    ...ids.filter((id) => id !== node.primaryLadderId).sort(),
+  ];
 }
 
 export function descriptorsFor(node: CapabilityNode, ladderId: string): string[] {
   return node.rungs.filter((rung) => rung.ladderId === ladderId).map((rung) => rung.descriptor);
 }
 
-export function secondaryLadders(node: CapabilityNode): string[] {
-  return unique(
-    node.rungs
-      .map((rung) => rung.ladderId)
-      .filter((ladderId) => ladderId !== node.primaryLadderId),
-  );
-}
-
-export function primaryAssessment(
-  node: CapabilityNode,
-  state: NodeState | undefined,
-  bindingId?: string,
-): AssessmentView | undefined {
-  if (!state || !node.primaryLadderId) return undefined;
-  const matches = state.assessments.filter((item) => item.ladderId === node.primaryLadderId);
-  if (matches.length === 0) return undefined;
-  if (bindingId) {
-    const own = matches.find((item) => item.bindingId === bindingId);
-    if (own) return own;
-  }
-  return matches.find((item) => item.bindingId === 'global') ?? matches[0];
-}
-
-export function hasPrimaryAssessment(
-  node: CapabilityNode,
-  state: NodeState | undefined,
-): boolean {
-  return primaryAssessment(node, state) !== undefined;
-}
-
-export function isAssessed(status: NodeStatus): boolean {
-  return status !== 'unassessed' && status !== 'not_applicable';
+export function isAssessed(status: NodeStatus | undefined): boolean {
+  return status !== undefined && status !== 'unassessed' && status !== 'not_applicable';
 }
 
 export function getStatusCounts(
   states: Record<string, NodeState>,
-  nodeIds: string[],
+  stateKeys: string[],
 ): Record<NodeStatus, number> {
   const counts: Record<NodeStatus, number> = {
     solid: 0,
@@ -322,23 +399,31 @@ export function getStatusCounts(
     stale: 0,
     not_applicable: 0,
   };
-  for (const id of nodeIds) {
-    const status = states[id]?.status ?? 'unassessed';
-    counts[status] += 1;
+  for (const key of stateKeys) {
+    counts[states[key]?.status ?? 'unassessed'] += 1;
   }
   return counts;
 }
 
-export function regionTotals(
-  graph: CanvasGraph,
-  counts: RegionCounts,
+/** Assessable instances under a node: atoms only, groups roll up. */
+export function assessableKeys(node: TreeNode): string[] {
+  if (node.kind === 'atom') return node.stateKey ? [node.stateKey] : [];
+  if (node.kind === 'group') {
+    return node.children.flatMap((child) => assessableKeys(child));
+  }
+  return node.children.flatMap((child) => assessableKeys(child));
+}
+
+export function domainTotals(
+  tree: SkillTree,
+  counts: StatePayload['domains'],
 ): Record<string, { assessed: number; total: number }> {
   const totals: Record<string, { assessed: number; total: number }> = {};
-  for (const regionId of graph.regionOrder) {
-    totals[regionId] = { assessed: 0, total: 0 };
+  for (const domain of Object.values(tree.domainsById)) {
+    totals[domain.id] = { assessed: 0, total: 0 };
   }
-  for (const [regionId, byStatus] of Object.entries(counts)) {
-    const entry = totals[regionId] ?? (totals[regionId] = { assessed: 0, total: 0 });
+  for (const [domainId, byStatus] of Object.entries(counts)) {
+    const entry = totals[domainId] ?? (totals[domainId] = { assessed: 0, total: 0 });
     for (const [status, count] of Object.entries(byStatus)) {
       if (!count) continue;
       entry.total += count;

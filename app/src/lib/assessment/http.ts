@@ -37,6 +37,16 @@ export function requireString(body: Record<string, unknown>, field: string): str
   return value;
 }
 
+/** A required field that may be explicitly null. */
+export function nullableString(body: Record<string, unknown>, field: string): string | null {
+  const value = body[field];
+  if (value === null) return null;
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new ApiError(400, `Missing or invalid "${field}"`);
+  }
+  return value;
+}
+
 export function optionalString(
   body: Record<string, unknown>,
   field: string,

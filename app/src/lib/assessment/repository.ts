@@ -1,45 +1,49 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import { db } from '@/db/client';
 import {
   appUser,
   assessment,
-  binding,
   capability,
   capabilityLadder,
   capabilityRung,
+  domain,
+  domainCapability,
   edge,
   ladder,
-  region,
-  regionCapability,
-  userBinding,
+  specific,
+  template,
+  userSpecific,
 } from '@/db/schema';
 
 import { ApiError } from './http';
 import { computeState } from './rollup';
 import type {
+  BranchRecord,
   CapabilityKind,
   CapabilityRung,
+  DomainCapabilityRecord,
+  DomainRecord,
   EdgeKind,
   EdgeRecord,
   EdgeRole,
   Graph,
-  RegionCapabilityRecord,
-  RegionRecord,
-  StateResult,
 } from './types';
+import type {
+  AddBranchInput,
+  AddBranchResult,
+  AssessmentPayload,
+  BranchCatalogPayload,
+  BranchSummary,
+  GraphPayload,
+  RemoveBranchResult,
+  StatePayload,
+} from '@/lib/api/types';
 
 const LOCAL_EMAIL = 'local@skill-tree.local';
 const LOCAL_DISPLAY_NAME = 'You';
 
-const EDGE_KINDS: EdgeKind[] = [
-  'part_of',
-  'member_of',
-  'specializes',
-  'requires',
-  'suggests',
-];
-
+const EDGE_KINDS: EdgeKind[] = ['part_of', 'member_of', 'specializes', 'requires', 'suggests'];
 const EDGE_ROLES: EdgeRole[] = ['required', 'optional', 'alternative', 'critical'];
 
 function toCapabilityKind(value: string): CapabilityKind {
@@ -47,16 +51,12 @@ function toCapabilityKind(value: string): CapabilityKind {
 }
 
 function toEdgeKind(value: string): EdgeKind {
-  if (!EDGE_KINDS.includes(value as EdgeKind)) {
-    throw new Error(`Unexpected edge kind "${value}"`);
-  }
+  if (!EDGE_KINDS.includes(value as EdgeKind)) throw new Error(`Unexpected edge kind "${value}"`);
   return value as EdgeKind;
 }
 
 function toEdgeRole(value: string): EdgeRole {
-  if (!EDGE_ROLES.includes(value as EdgeRole)) {
-    throw new Error(`Unexpected edge role "${value}"`);
-  }
+  if (!EDGE_ROLES.includes(value as EdgeRole)) throw new Error(`Unexpected edge role "${value}"`);
   return value as EdgeRole;
 }
 
@@ -89,25 +89,42 @@ export async function getCurrentUser(): Promise<CurrentUser> {
 
 interface GraphData {
   graph: Graph;
-  regions: RegionRecord[];
-  regionCapabilities: RegionCapabilityRecord[];
+  domains: DomainRecord[];
+  domainCapabilities: DomainCapabilityRecord[];
+  templates: { id: string; domainId: string; label: string; kind: string; sort: number }[];
+  branches: {
+    id: string;
+    parentId: string | null;
+    domainId: string;
+    templateId: string;
+    label: string;
+    isSuggested: boolean;
+    defaultChildTemplateId: string | null;
+    sort: number;
+  }[];
+  activeBranchIds: string[];
 }
 
-async function loadGraphData(): Promise<GraphData> {
+async function loadGraphData(userId: string): Promise<GraphData> {
   const [
     capabilityRows,
     ladderRows,
     primaryRows,
     rungRows,
     edgeRows,
-    regionRows,
-    regionCapabilityRows,
+    domainRows,
+    domainCapabilityRows,
+    templateRows,
+    branchRows,
+    activeRows,
   ] = await Promise.all([
     db
       .select({
         id: capability.id,
         kind: capability.kind,
         title: capability.title,
+        domainId: capability.domainId,
+        templateId: capability.templateId,
         staleAfterMonths: sql<
           number | null
         >`case when ${capability.staleAfter} is null then null else (extract(year from ${capability.staleAfter}) * 12 + extract(month from ${capability.staleAfter}))::int end`,
@@ -124,10 +141,7 @@ async function loadGraphData(): Promise<GraphData> {
       })
       .from(ladder),
     db
-      .select({
-        capabilityId: capabilityLadder.capabilityId,
-        ladderId: capabilityLadder.ladderId,
-      })
+      .select({ capabilityId: capabilityLadder.capabilityId, ladderId: capabilityLadder.ladderId })
       .from(capabilityLadder)
       .where(eq(capabilityLadder.isPrimary, true)),
     db
@@ -139,26 +153,45 @@ async function loadGraphData(): Promise<GraphData> {
       })
       .from(capabilityRung),
     db
-      .select({
-        src: edge.src,
-        dst: edge.dst,
-        kind: edge.kind,
-        role: edge.role,
-        bindingId: edge.bindingId,
-      })
+      .select({ src: edge.src, dst: edge.dst, kind: edge.kind, role: edge.role })
       .from(edge),
-    db.select({ id: region.id, name: region.name, color: region.color }).from(region),
+    db
+      .select({ id: domain.id, name: domain.name, color: domain.color, sort: domain.sort })
+      .from(domain),
     db
       .select({
-        regionId: regionCapability.regionId,
-        capabilityId: regionCapability.capabilityId,
+        domainId: domainCapability.domainId,
+        capabilityId: domainCapability.capabilityId,
       })
-      .from(regionCapability),
+      .from(domainCapability),
+    db
+      .select({
+        id: template.id,
+        domainId: template.domainId,
+        label: template.label,
+        kind: template.kind,
+        sort: template.sort,
+      })
+      .from(template),
+    db
+      .select({
+        id: specific.id,
+        parentId: specific.parentId,
+        domainId: specific.domainId,
+        templateId: specific.templateId,
+        label: specific.label,
+        isSuggested: specific.isSuggested,
+        defaultChildTemplateId: specific.defaultChildTemplateId,
+        sort: specific.sort,
+      })
+      .from(specific),
+    db
+      .select({ specificId: userSpecific.specificId })
+      .from(userSpecific)
+      .where(and(eq(userSpecific.userId, userId), isNull(userSpecific.archivedAt))),
   ]);
 
-  const primaryByCapability = new Map(
-    primaryRows.map((row) => [row.capabilityId, row.ladderId]),
-  );
+  const primaryByCapability = new Map(primaryRows.map((row) => [row.capabilityId, row.ladderId]));
   const rungsByCapability = new Map<string, CapabilityRung[]>();
   for (const row of rungRows) {
     const list = rungsByCapability.get(row.capabilityId) ?? [];
@@ -166,298 +199,289 @@ async function loadGraphData(): Promise<GraphData> {
     rungsByCapability.set(row.capabilityId, list);
   }
 
-  const graph: Graph = {
-    capabilities: capabilityRows
-      .map((row) => ({
-        id: row.id,
-        kind: toCapabilityKind(row.kind),
-        title: row.title,
-        staleAfterMonths: row.staleAfterMonths,
-        primaryLadderId: primaryByCapability.get(row.id) ?? null,
-        rungs: rungsByCapability.get(row.id) ?? [],
-      }))
-      .sort((a, b) => a.id.localeCompare(b.id)),
-    ladders: ladderRows
-      .map((row) => ({
-        id: row.id,
-        name: row.name,
-        family: row.family,
-        solidPos: row.solidPos,
-        staleAfterMonths: row.staleAfterMonths,
-      }))
-      .sort((a, b) => a.id.localeCompare(b.id)),
-    edges: edgeRows
-      .map<EdgeRecord>((row) => ({
-        src: row.src,
-        dst: row.dst,
-        kind: toEdgeKind(row.kind),
-        role: toEdgeRole(row.role),
-        bindingId: row.bindingId,
-      }))
-      .sort(
-        (a, b) =>
-          a.src.localeCompare(b.src) ||
-          a.dst.localeCompare(b.dst) ||
-          a.kind.localeCompare(b.kind),
-      ),
-  };
-
   return {
-    graph,
-    regions: regionRows
+    graph: {
+      capabilities: capabilityRows
+        .map((row) => ({
+          id: row.id,
+          kind: toCapabilityKind(row.kind),
+          title: row.title,
+          domainId: row.domainId,
+          templateId: row.templateId,
+          staleAfterMonths: row.staleAfterMonths,
+          primaryLadderId: primaryByCapability.get(row.id) ?? null,
+          rungs: rungsByCapability.get(row.id) ?? [],
+        }))
+        .sort((a, b) => a.id.localeCompare(b.id)),
+      ladders: ladderRows.sort((a, b) => a.id.localeCompare(b.id)),
+      edges: edgeRows
+        .map<EdgeRecord>((row) => ({
+          src: row.src,
+          dst: row.dst,
+          kind: toEdgeKind(row.kind),
+          role: toEdgeRole(row.role),
+        }))
+        .sort(
+          (a, b) =>
+            a.src.localeCompare(b.src) ||
+            a.dst.localeCompare(b.dst) ||
+            a.kind.localeCompare(b.kind),
+        ),
+    },
+    domains: domainRows
       .map((row) => ({ id: row.id, name: row.name, color: row.color }))
       .sort((a, b) => a.id.localeCompare(b.id)),
-    regionCapabilities: regionCapabilityRows,
+    domainCapabilities: domainCapabilityRows,
+    templates: templateRows.sort((a, b) => a.sort - b.sort || a.id.localeCompare(b.id)),
+    branches: branchRows.sort((a, b) => a.sort - b.sort || a.id.localeCompare(b.id)),
+    activeBranchIds: activeRows.map((row) => row.specificId),
   };
 }
 
-export interface GraphCapability {
-  id: string;
-  kind: CapabilityKind;
-  title: string;
-  regionIds: string[];
-  primaryLadderId: string | null;
-  rungs: { ladderId: string; descriptor: string }[];
-}
-
-export interface GraphPayload {
-  capabilities: GraphCapability[];
-  edges: {
-    src: string;
-    dst: string;
-    kind: EdgeKind;
-    role: EdgeRole;
-    bindingId: string | null;
-  }[];
-  ladders: { id: string; name: string; family: string }[];
-  regions: { id: string; name: string; color: string | null }[];
+function activeBranchesOf(data: GraphData): BranchRecord[] {
+  const active = new Set(data.activeBranchIds);
+  return data.branches
+    .filter((branch) => active.has(branch.id))
+    .map((branch) => ({
+      id: branch.id,
+      parentId: branch.parentId,
+      domainId: branch.domainId,
+      templateId: branch.templateId,
+    }));
 }
 
 export async function getGraph(): Promise<GraphPayload> {
-  const data = await loadGraphData();
-  const regionsByCapability = new Map<string, string[]>();
-  for (const row of data.regionCapabilities) {
-    const list = regionsByCapability.get(row.capabilityId) ?? [];
-    list.push(row.regionId);
-    regionsByCapability.set(row.capabilityId, list);
-  }
+  const user = await getCurrentUser();
+  const data = await loadGraphData(user.id);
 
   return {
     capabilities: data.graph.capabilities.map((item) => ({
       id: item.id,
       kind: item.kind,
       title: item.title,
-      regionIds: (regionsByCapability.get(item.id) ?? []).sort(),
+      domainId: item.domainId,
+      templateId: item.templateId,
       primaryLadderId: item.primaryLadderId,
-      rungs: [...item.rungs]
-        .sort(
-          (a, b) => a.ladderId.localeCompare(b.ladderId) || a.pos - b.pos,
-        )
-        .map((rung) => ({ ladderId: rung.ladderId, descriptor: rung.descriptor })),
+      rungs: item.rungs.map((rung) => ({ ladderId: rung.ladderId, descriptor: rung.descriptor })),
+      foundation: false,
     })),
-    edges: data.graph.edges.map((item) => ({
-      src: item.src,
-      dst: item.dst,
-      kind: item.kind,
-      role: item.role,
-      bindingId: item.bindingId,
-    })),
+    edges: data.graph.edges,
     ladders: data.graph.ladders.map((item) => ({
       id: item.id,
       name: item.name,
       family: item.family,
     })),
-    regions: data.regions.map((item) => ({
-      id: item.id,
-      name: item.name,
-      color: item.color,
-    })),
+    domains: data.domains.map((item) => ({ ...item, sort: 0 })),
+    templates: data.templates,
+    branches: data.branches,
+    activeBranchIds: data.activeBranchIds,
   };
 }
 
-async function isBindingActive(userId: string, bindingId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: binding.id, userId: userBinding.userId })
-    .from(binding)
-    .leftJoin(
-      userBinding,
-      and(eq(userBinding.bindingId, binding.id), eq(userBinding.userId, userId)),
-    )
-    .where(eq(binding.id, bindingId))
-    .limit(1);
-
-  if (!row) return false;
-  return bindingId === 'global' || row.userId !== null;
-}
-
-async function requireActiveBinding(userId: string, bindingId: string): Promise<void> {
-  const [row] = await db
-    .select({ id: binding.id })
-    .from(binding)
-    .where(eq(binding.id, bindingId))
-    .limit(1);
-  if (!row) throw new ApiError(404, `Unknown binding "${bindingId}"`);
-  if (!(await isBindingActive(userId, bindingId))) {
-    throw new ApiError(400, `Binding "${bindingId}" is not active`);
-  }
-}
-
-export interface StatePayload extends StateResult {
-  binding: string;
-}
-
-export async function getState(bindingId: string): Promise<StatePayload> {
+export async function getState(): Promise<StatePayload> {
   const user = await getCurrentUser();
-  await requireActiveBinding(user.id, bindingId);
+  const data = await loadGraphData(user.id);
 
-  const data = await loadGraphData();
-  const bindingIds = bindingId === 'global' ? ['global'] : [bindingId, 'global'];
   const assessmentRows = await db
     .select({
       capabilityId: assessment.capabilityId,
-      bindingId: assessment.bindingId,
+      specificId: assessment.specificId,
       ladderId: assessment.ladderId,
       rung: assessment.rung,
       note: assessment.note,
       confirmedAt: assessment.confirmedAt,
     })
     .from(assessment)
-    .where(
-      and(eq(assessment.userId, user.id), inArray(assessment.bindingId, bindingIds)),
-    );
+    .where(eq(assessment.userId, user.id));
 
   const result = computeState({
     graph: data.graph,
-    regions: data.regions,
-    regionCapabilities: data.regionCapabilities,
-    binding: bindingId,
+    domains: data.domains,
+    domainCapabilities: data.domainCapabilities,
+    activeBranches: activeBranchesOf(data),
     assessments: assessmentRows,
     now: new Date(),
   });
 
-  return { binding: bindingId, ...result };
+  return { nodes: result.nodes, domains: result.domains };
 }
 
-export interface BindingSummary {
-  id: string;
-  label: string;
-  kind: string;
-  active: boolean;
-}
-
-export async function listBindings(): Promise<BindingSummary[]> {
-  const user = await getCurrentUser();
-  const rows = await db
-    .select({
-      id: binding.id,
-      label: binding.label,
-      kind: binding.kind,
-      userId: userBinding.userId,
-    })
-    .from(binding)
-    .leftJoin(
-      userBinding,
-      and(eq(userBinding.bindingId, binding.id), eq(userBinding.userId, user.id)),
-    )
-    .orderBy(sql`case when ${binding.id} = 'global' then 0 else 1 end`, binding.id);
-
-  return rows.map((row) => ({
-    id: row.id,
-    label: row.label,
-    kind: row.kind,
-    active: row.id === 'global' || row.userId !== null,
-  }));
-}
-
-export async function addBinding(
-  bindingId: string,
-): Promise<{ binding: BindingSummary; added: boolean }> {
-  const user = await getCurrentUser();
-  const [row] = await db
-    .select({ id: binding.id, label: binding.label, kind: binding.kind })
-    .from(binding)
-    .where(eq(binding.id, bindingId))
-    .limit(1);
-  if (!row) throw new ApiError(404, `Unknown binding "${bindingId}"`);
-
-  if (bindingId === 'global') {
-    return {
-      binding: { id: row.id, label: row.label, kind: row.kind, active: true },
-      added: false,
-    };
-  }
-
-  const inserted = await db
-    .insert(userBinding)
-    .values({ userId: user.id, bindingId })
-    .onConflictDoNothing()
-    .returning({ bindingId: userBinding.bindingId });
-
+function toBranchSummary(
+  branch: GraphData['branches'][number],
+  active: Set<string>,
+): BranchSummary {
   return {
-    binding: { id: row.id, label: row.label, kind: row.kind, active: true },
-    added: inserted.length > 0,
+    id: branch.id,
+    parentId: branch.parentId,
+    domainId: branch.domainId,
+    templateId: branch.templateId,
+    label: branch.label,
+    isSuggested: branch.isSuggested,
+    active: active.has(branch.id),
   };
 }
 
-export async function removeBinding(
-  bindingId: string,
-): Promise<{ bindingId: string; deleted: boolean }> {
-  if (bindingId === 'global') {
-    throw new ApiError(400, 'The global binding cannot be removed');
+export async function listBranches(): Promise<BranchCatalogPayload> {
+  const user = await getCurrentUser();
+  const data = await loadGraphData(user.id);
+  const active = new Set(data.activeBranchIds);
+  return { branches: data.branches.map((branch) => toBranchSummary(branch, active)) };
+}
+
+function slugify(value: string): string {
+  const slug = value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'branch';
+}
+
+async function addAncestors(userId: string, specificId: string): Promise<void> {
+  await db.execute(sql`
+    with recursive chain as (
+      select id, parent_id from specific where id = ${specificId}
+      union all
+      select s.id, s.parent_id from specific s join chain c on s.id = c.parent_id
+    )
+    insert into user_specific (user_id, specific_id)
+    select ${userId}::uuid, id from chain
+    on conflict (user_id, specific_id) do update set archived_at = null
+  `);
+}
+
+export async function addBranch(input: AddBranchInput): Promise<AddBranchResult> {
+  const user = await getCurrentUser();
+
+  let branchId = input.branchId ?? null;
+
+  if (!branchId) {
+    if (!input.label) throw new ApiError(400, 'Provide a branchId or a label');
+    if (!input.domainId && !input.parentId) {
+      throw new ApiError(400, 'Provide a domainId or a parentId');
+    }
+
+    let domainId = input.domainId ?? null;
+    let templateId = input.templateId ?? null;
+
+    if (input.parentId) {
+      const [parent] = await db
+        .select({
+          domainId: specific.domainId,
+          templateId: specific.templateId,
+          defaultChildTemplateId: specific.defaultChildTemplateId,
+        })
+        .from(specific)
+        .where(eq(specific.id, input.parentId))
+        .limit(1);
+      if (!parent) throw new ApiError(400, `Unknown parent branch "${input.parentId}"`);
+      domainId = domainId ?? parent.domainId;
+      templateId = templateId ?? parent.defaultChildTemplateId ?? parent.templateId;
+    }
+
+    if (!domainId) throw new ApiError(400, 'Could not resolve a domain for the new branch');
+    if (!templateId) {
+      const [fallback] = await db
+        .select({ id: template.id })
+        .from(template)
+        .where(eq(template.domainId, domainId))
+        .orderBy(asc(template.sort), asc(template.id))
+        .limit(1);
+      if (!fallback) throw new ApiError(400, `Domain "${domainId}" has no templates yet`);
+      templateId = fallback.id;
+    }
+
+    branchId = `${input.parentId ?? domainId}/${slugify(input.label)}`;
+    await db
+      .insert(specific)
+      .values({
+        id: branchId,
+        parentId: input.parentId ?? null,
+        domainId,
+        templateId,
+        label: input.label,
+        isSuggested: false,
+      })
+      .onConflictDoNothing({ target: specific.id });
   }
 
+  const [branch] = await db.select().from(specific).where(eq(specific.id, branchId)).limit(1);
+  if (!branch) throw new ApiError(404, `Unknown branch "${branchId}"`);
+
+  await addAncestors(user.id, branch.id);
+
+  return {
+    branch: toBranchSummary(branch, new Set([branch.id])),
+    added: true,
+  };
+}
+
+export async function removeBranch(branchId: string): Promise<RemoveBranchResult> {
   const user = await getCurrentUser();
-  const [row] = await db
-    .select({ id: binding.id })
-    .from(binding)
-    .where(eq(binding.id, bindingId))
-    .limit(1);
-  if (!row) throw new ApiError(404, `Unknown binding "${bindingId}"`);
-
-  const deleted = await db
-    .delete(userBinding)
-    .where(
-      and(eq(userBinding.userId, user.id), eq(userBinding.bindingId, bindingId)),
+  await db.execute(sql`
+    with recursive tree as (
+      select id from specific where id = ${branchId}
+      union all
+      select s.id from specific s join tree t on s.parent_id = t.id
     )
-    .returning({ bindingId: userBinding.bindingId });
-
-  return { bindingId, deleted: deleted.length > 0 };
+    update user_specific set archived_at = now()
+     where user_id = ${user.id}::uuid
+       and specific_id in (select id from tree)
+  `);
+  return { branchId, archived: true };
 }
 
 export interface UpsertAssessmentInput {
   capabilityId: string;
-  bindingId: string;
+  specificId: string | null;
   ladderId: string;
   descriptor: string;
   note?: string | null;
 }
 
-export interface AssessmentPayload {
-  capabilityId: string;
-  bindingId: string;
-  ladderId: string;
-  descriptor: string;
-  note: string | null;
-  confirmedAt: string;
-}
-
-export async function upsertAssessment(
-  input: UpsertAssessmentInput,
-): Promise<AssessmentPayload> {
+export async function upsertAssessment(input: UpsertAssessmentInput): Promise<AssessmentPayload> {
   const user = await getCurrentUser();
   const [capabilityRow] = await db
-    .select({ kind: capability.kind })
+    .select({
+      kind: capability.kind,
+      domainId: capability.domainId,
+      templateId: capability.templateId,
+    })
     .from(capability)
     .where(eq(capability.id, input.capabilityId))
     .limit(1);
-  if (!capabilityRow) {
-    throw new ApiError(400, `Unknown capability "${input.capabilityId}"`);
-  }
-  if (capabilityRow.kind !== 'atom') {
-    throw new ApiError(400, 'Only atoms can be assessed');
-  }
 
-  await requireActiveBinding(user.id, input.bindingId);
+  if (!capabilityRow) throw new ApiError(400, `Unknown capability "${input.capabilityId}"`);
+  if (capabilityRow.kind !== 'atom') throw new ApiError(400, 'Only atoms can be assessed');
+
+  if (capabilityRow.templateId === null) {
+    if (input.specificId !== null) {
+      throw new ApiError(400, 'Shared capabilities are not assessed per branch');
+    }
+  } else {
+    if (!input.specificId) throw new ApiError(400, 'Choose a branch before assessing');
+    const [branch] = await db
+      .select({ templateId: specific.templateId })
+      .from(specific)
+      .where(eq(specific.id, input.specificId))
+      .limit(1);
+    if (!branch) throw new ApiError(400, `Unknown branch "${input.specificId}"`);
+    if (branch.templateId !== capabilityRow.templateId) {
+      throw new ApiError(400, 'That capability does not belong to the chosen branch');
+    }
+    const [active] = await db
+      .select({ specificId: userSpecific.specificId })
+      .from(userSpecific)
+      .where(
+        and(
+          eq(userSpecific.userId, user.id),
+          eq(userSpecific.specificId, input.specificId),
+          isNull(userSpecific.archivedAt),
+        ),
+      )
+      .limit(1);
+    if (!active) throw new ApiError(400, 'Add the branch before assessing it');
+  }
 
   const [primaryRow] = await db
     .select({ ladderId: capabilityLadder.ladderId })
@@ -479,7 +503,9 @@ export async function upsertAssessment(
           eq(assessment.userId, user.id),
           eq(assessment.capabilityId, input.capabilityId),
           eq(assessment.ladderId, primaryRow.ladderId),
-          inArray(assessment.bindingId, [input.bindingId, 'global']),
+          input.specificId === null
+            ? isNull(assessment.specificId)
+            : eq(assessment.specificId, input.specificId),
         ),
       )
       .limit(1);
@@ -516,7 +542,8 @@ export async function upsertAssessment(
     .values({
       userId: user.id,
       capabilityId: input.capabilityId,
-      bindingId: input.bindingId,
+      specificId: input.specificId,
+      domainId: capabilityRow.domainId,
       ladderId: input.ladderId,
       rung: rungRow.pos,
       note: input.note ?? null,
@@ -526,7 +553,7 @@ export async function upsertAssessment(
       target: [
         assessment.userId,
         assessment.capabilityId,
-        assessment.bindingId,
+        assessment.specificId,
         assessment.ladderId,
       ],
       set: updateSet,
@@ -537,7 +564,7 @@ export async function upsertAssessment(
 
   return {
     capabilityId: input.capabilityId,
-    bindingId: input.bindingId,
+    specificId: input.specificId,
     ladderId: input.ladderId,
     descriptor: rungRow.descriptor,
     note: saved.note,
@@ -547,7 +574,7 @@ export async function upsertAssessment(
 
 export interface DeleteAssessmentInput {
   capabilityId: string;
-  bindingId: string;
+  specificId: string | null;
   ladderId: string;
 }
 
@@ -555,14 +582,15 @@ export async function deleteAssessment(
   input: DeleteAssessmentInput,
 ): Promise<{ deleted: boolean }> {
   const user = await getCurrentUser();
-  await requireActiveBinding(user.id, input.bindingId);
   const deleted = await db
     .delete(assessment)
     .where(
       and(
         eq(assessment.userId, user.id),
         eq(assessment.capabilityId, input.capabilityId),
-        eq(assessment.bindingId, input.bindingId),
+        input.specificId === null
+          ? isNull(assessment.specificId)
+          : eq(assessment.specificId, input.specificId),
         eq(assessment.ladderId, input.ladderId),
       ),
     )

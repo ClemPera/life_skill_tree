@@ -1,12 +1,13 @@
 import type {
-  AddBindingResult,
+  AddBranchInput,
+  AddBranchResult,
   AssessmentPayload,
-  BindingsPayload,
+  BranchCatalogPayload,
   DeleteAssessmentInput,
   DeleteAssessmentResult,
   GraphPayload,
   PutAssessmentInput,
-  RemoveBindingResult,
+  RemoveBranchResult,
   StatePayload,
 } from './types';
 
@@ -48,13 +49,13 @@ export function getGraph(): Promise<GraphPayload> {
   return request<GraphPayload>('/api/graph');
 }
 
-export function getState(binding: string): Promise<StatePayload> {
-  return request<StatePayload>(`/api/state?binding=${encodeURIComponent(binding)}`);
+export function getState(): Promise<StatePayload> {
+  return request<StatePayload>('/api/state');
 }
 
-export async function getBindings(): Promise<BindingsPayload['bindings']> {
-  const payload = await request<BindingsPayload>('/api/bindings');
-  return payload.bindings;
+export async function getBranches(): Promise<BranchCatalogPayload['branches']> {
+  const payload = await request<BranchCatalogPayload>('/api/branches');
+  return payload.branches;
 }
 
 export function putAssessment(input: PutAssessmentInput): Promise<AssessmentPayload> {
@@ -75,16 +76,18 @@ export function deleteAssessment(
   });
 }
 
-export function addBinding(bindingId: string): Promise<AddBindingResult> {
-  return request<AddBindingResult>('/api/bindings', {
+export function addBranch(input: AddBranchInput): Promise<AddBranchResult> {
+  return request<AddBranchResult>('/api/branches', {
     method: 'POST',
     headers: JSON_HEADERS,
-    body: JSON.stringify({ bindingId }),
+    body: JSON.stringify(input),
   });
 }
 
-export function removeBinding(bindingId: string): Promise<RemoveBindingResult> {
-  return request<RemoveBindingResult>(`/api/bindings/${encodeURIComponent(bindingId)}`, {
+export function removeBranch(branchId: string): Promise<RemoveBranchResult> {
+  return request<RemoveBranchResult>('/api/branches', {
     method: 'DELETE',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ branchId }),
   });
 }

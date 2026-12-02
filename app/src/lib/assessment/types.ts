@@ -26,6 +26,9 @@ export interface CapabilityRecord {
   id: string;
   kind: CapabilityKind;
   title: string;
+  domainId: string;
+  /** null means shared on the domain; set means owned by a template. */
+  templateId: string | null;
   staleAfterMonths: number | null;
   primaryLadderId: string | null;
   rungs: CapabilityRung[];
@@ -44,23 +47,31 @@ export interface EdgeRecord {
   dst: string;
   kind: EdgeKind;
   role: EdgeRole;
-  bindingId: string | null;
 }
 
-export interface RegionRecord {
+export interface DomainRecord {
   id: string;
   name: string;
   color: string | null;
 }
 
-export interface RegionCapabilityRecord {
-  regionId: string;
+export interface DomainCapabilityRecord {
+  domainId: string;
   capabilityId: string;
+}
+
+/** A branch the user has added. Only active branches produce instances. */
+export interface BranchRecord {
+  id: string;
+  parentId: string | null;
+  domainId: string;
+  templateId: string;
 }
 
 export interface AssessmentRecord {
   capabilityId: string;
-  bindingId: string;
+  /** null for a shared capability. */
+  specificId: string | null;
   ladderId: string;
   rung: number;
   note: string | null;
@@ -74,7 +85,7 @@ export interface Graph {
 }
 
 export interface AssessmentView {
-  bindingId: string;
+  specificId: string | null;
   ladderId: string;
   descriptor: string;
   note: string | null;
@@ -98,20 +109,21 @@ export interface NodeStateView {
   note?: string | null;
   assessments: AssessmentView[];
   gaps: GapView[];
-  // Stale required children that are otherwise solid; stale partial/blocked required children appear in gaps with stale: true.
+  /** Stale required children that are otherwise solid. */
   staleChildren?: string[];
 }
 
 export interface StateResult {
+  /** Keyed by instance key: `<capabilityId>` or `<capabilityId>@<branchId>`. */
   nodes: Record<string, NodeStateView>;
-  regions: Record<string, Partial<Record<NodeStatus, number>>>;
+  domains: Record<string, Partial<Record<NodeStatus, number>>>;
 }
 
 export interface StateInput {
   graph: Graph;
-  regions: RegionRecord[];
-  regionCapabilities: RegionCapabilityRecord[];
-  binding: string;
+  domains: DomainRecord[];
+  domainCapabilities: DomainCapabilityRecord[];
+  activeBranches: BranchRecord[];
   assessments: AssessmentRecord[];
   now: Date;
 }
