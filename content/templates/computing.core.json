@@ -1,0 +1,243 @@
+{
+  "template": {
+    "id": "computing.core",
+    "domain": "knowledge",
+    "label": "Programming",
+    "kind": "computing",
+    "sort": 10
+  },
+  "capabilities": [
+    {
+      "id": "can-debug-a-program",
+      "kind": "group",
+      "title": "can debug a program",
+      "verb": "debug",
+      "object": "a program",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-read-a-stack-trace",
+      "kind": "atom",
+      "title": "can read a stack trace",
+      "verb": "read",
+      "object": "a stack trace",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "finds the line in their own code where an error was raised"
+            },
+            {
+              "pos": 3,
+              "descriptor": "follows a trace through library frames to the call that passed the bad value"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-debug-a-program",
+          "kind": "member_of",
+          "role": "critical",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-read-an-api-reference",
+      "kind": "atom",
+      "title": "can read an API reference",
+      "verb": "read",
+      "object": "an API reference",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "finds the endpoint and parameter they need and calls it from a scratch script"
+            },
+            {
+              "pos": 3,
+              "descriptor": "reads the error semantics of an endpoint and handles the failure it documents"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-write-code",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-write-a-function",
+          "kind": "suggests",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-set-a-breakpoint",
+      "kind": "atom",
+      "title": "can set a breakpoint",
+      "verb": "set",
+      "object": "a breakpoint",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "pauses a program at a chosen line and inspects the local variables"
+            },
+            {
+              "pos": 3,
+              "descriptor": "uses a conditional breakpoint to stop only when a specific value appears"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-debug-a-program",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-read-a-stack-trace",
+          "kind": "suggests",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-write-a-dockerfile",
+      "kind": "atom",
+      "title": "can write a Dockerfile",
+      "verb": "write",
+      "object": "a Dockerfile",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 3,
+              "descriptor": "writes a Dockerfile that builds and runs a small service from a clean checkout"
+            },
+            {
+              "pos": 4,
+              "descriptor": "restructures a Dockerfile to reuse cached layers and shrink the final image"
+            }
+          ]
+        },
+        {
+          "ladder_id": "bloom",
+          "is_primary": false,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "explains why the instructions are ordered the way they are"
+            },
+            {
+              "pos": 3,
+              "descriptor": "applies layer caching deliberately when a dependency changes"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-write-code",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-write-a-function",
+      "kind": "atom",
+      "title": "can write a function",
+      "verb": "write",
+      "object": "a function",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "writes a function that turns its inputs into the expected output for the cases they tried"
+            },
+            {
+              "pos": 3,
+              "descriptor": "gives the function a clear name, handles empty or invalid input, and removes repeated blocks"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-write-code",
+          "kind": "part_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-write-code",
+      "kind": "group",
+      "title": "can write code",
+      "verb": "write",
+      "object": "code",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

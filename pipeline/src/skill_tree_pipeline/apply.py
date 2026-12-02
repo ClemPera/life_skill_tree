@@ -1,4 +1,4 @@
-"""Apply authored content to the database in one idempotent transaction."""
+"""Apply authored v2 content to the database in one idempotent transaction."""
 
 from __future__ import annotations
 
@@ -6,30 +6,97 @@ from typing import Any
 
 import psycopg
 
-from .content import Capability, Content
+from .content import Branch, Capability, Content, Domain, Template
 from .db import PipelineError, connect, database_url
 from .lint import Finding, lint
 
 
-def _upsert_region(conn: psycopg.Connection, content: Content) -> None:
+def _upsert_domains(conn: psycopg.Connection, domains: tuple[Domain, ...]) -> None:
     with conn.cursor() as cur:
         cur.executemany(
             """
-            insert into region (id, name, color) values (%s, %s, %s)
-            on conflict (id) do update set name = excluded.name, color = excluded.color
+            insert into domain (id, name, color, sort) values (%s, %s, %s, %s)
+            on conflict (id) do update set
+              name = excluded.name, color = excluded.color, sort = excluded.sort
             """,
-            [(file.region.id, file.region.name, file.region.color) for file in content.files],
+            [(item.id, item.name, item.color, item.sort) for item in domains],
         )
+
+
+def _upsert_templates(conn: psycopg.Connection, templates: tuple[Template, ...]) -> None:
+    with conn.cursor() as cur:
+        cur.executemany(
+            """
+            insert into template (id, domain_id, label, kind, sort)
+            values (%s, %s, %s, %s, %s)
+            on conflict (id) do update set
+              domain_id = excluded.domain_id,
+              label = excluded.label,
+              kind = excluded.kind,
+              sort = excluded.sort
+            """,
+            [
+                (item.id, item.domain_id, item.label, item.kind, item.sort)
+                for item in templates
+            ],
+        )
+
+
+def _branch_depth(branch: Branch, by_id: dict[str, Branch]) -> int:
+    depth = 0
+    current = branch
+    while current.parent_id is not None:
+        parent = by_id.get(current.parent_id)
+        if parent is None:
+            break
+        current = parent
+        depth += 1
+    return depth
+
+
+def _upsert_branches(conn: psycopg.Connection, branches: tuple[Branch, ...]) -> None:
+    by_id = {branch.id: branch for branch in branches}
+    ordered = sorted(branches, key=lambda branch: (_branch_depth(branch, by_id), branch.sort, branch.id))
+    with conn.cursor() as cur:
+        for branch in ordered:
+            cur.execute(
+                """
+                insert into specific
+                  (id, parent_id, domain_id, template_id, label, is_suggested,
+                   default_child_template_id, sort)
+                values (%s, %s, %s, %s, %s, %s, %s, %s)
+                on conflict (id) do update set
+                  parent_id = excluded.parent_id,
+                  domain_id = excluded.domain_id,
+                  template_id = excluded.template_id,
+                  label = excluded.label,
+                  is_suggested = excluded.is_suggested,
+                  default_child_template_id = excluded.default_child_template_id,
+                  sort = excluded.sort
+                """,
+                (
+                    branch.id,
+                    branch.parent_id,
+                    branch.domain_id,
+                    branch.template_id,
+                    branch.label,
+                    branch.is_suggested,
+                    branch.default_child_template_id,
+                    branch.sort,
+                ),
+            )
 
 
 def _upsert_capability(conn: psycopg.Connection, capability: Capability) -> None:
     conn.execute(
         """
         insert into capability
-          (id, kind, title, verb, object, conditions, foundation, stale_after)
+          (id, kind, title, verb, object, conditions, foundation, stale_after,
+           domain_id, template_id)
         values (
           %s, %s, %s, %s, %s, %s, %s,
-          case when %s::int is null then null else make_interval(months => %s::int) end
+          case when %s::int is null then null else make_interval(months => %s::int) end,
+          %s, %s
         )
         on conflict (id) do update set
           kind = excluded.kind,
@@ -38,7 +105,9 @@ def _upsert_capability(conn: psycopg.Connection, capability: Capability) -> None
           object = excluded.object,
           conditions = excluded.conditions,
           foundation = excluded.foundation,
-          stale_after = excluded.stale_after
+          stale_after = excluded.stale_after,
+          domain_id = excluded.domain_id,
+          template_id = excluded.template_id
         """,
         (
             capability.id,
@@ -50,6 +119,8 @@ def _upsert_capability(conn: psycopg.Connection, capability: Capability) -> None
             capability.foundation,
             capability.stale_after,
             capability.stale_after,
+            capability.domain_id,
+            capability.template_id,
         ),
     )
 
@@ -85,51 +156,34 @@ def _upsert_rung(
 
 
 def _upsert_edge(
-    conn: psycopg.Connection,
-    capability: Capability,
-    dst: str,
-    kind: str,
-    role: str,
-    binding_id: str | None,
+    conn: psycopg.Connection, capability: Capability, dst: str, kind: str, role: str
 ) -> None:
-    if binding_id is None:
-        conn.execute(
-            """
-            insert into edge (src, dst, kind, role, binding_id)
-            values (%s, %s, %s, %s, null)
-            on conflict (src, dst, kind) where binding_id is null
-            do update set role = excluded.role
-            """,
-            (capability.id, dst, kind, role),
-        )
-    else:
-        conn.execute(
-            """
-            insert into edge (src, dst, kind, role, binding_id)
-            values (%s, %s, %s, %s, %s)
-            on conflict (src, dst, kind, binding_id) where binding_id is not null
-            do update set role = excluded.role
-            """,
-            (capability.id, dst, kind, role, binding_id),
-        )
-
-
-def _upsert_membership(conn: psycopg.Connection, capability: Capability, region_id: str) -> None:
     conn.execute(
         """
-        insert into region_capability (region_id, capability_id) values (%s, %s)
+        insert into edge (src, dst, kind, role) values (%s, %s, %s, %s)
+        on conflict (src, dst, kind) do update set role = excluded.role
+        """,
+        (capability.id, dst, kind, role),
+    )
+
+
+def _upsert_membership(conn: psycopg.Connection, capability: Capability, domain_id: str) -> None:
+    conn.execute(
+        """
+        insert into domain_capability (domain_id, capability_id) values (%s, %s)
         on conflict do nothing
         """,
-        (region_id, capability.id),
+        (domain_id, capability.id),
     )
 
 
 def _upsert(conn: psycopg.Connection, content: Content) -> None:
-    _upsert_region(conn, content)
-    capabilities = content.capabilities
-    for capability in capabilities:
+    _upsert_domains(conn, content.domains)
+    _upsert_templates(conn, content.templates)
+    _upsert_branches(conn, content.branches)
+    for capability in content.capabilities:
         _upsert_capability(conn, capability)
-    for capability in capabilities:
+    for capability in content.capabilities:
         # The one-primary index is not deferrable: clear first, then set the new primary.
         conn.execute(
             "update capability_ladder set is_primary = false where capability_id = %s and is_primary",
@@ -139,12 +193,13 @@ def _upsert(conn: psycopg.Connection, content: Content) -> None:
             _upsert_ladder(conn, capability, ladder.ladder_id, ladder.is_primary)
             for rung in ladder.rungs:
                 _upsert_rung(conn, capability, ladder.ladder_id, rung.pos, rung.descriptor)
-    for capability in capabilities:
+    for capability in content.capabilities:
         for edge in capability.edges:
-            _upsert_edge(conn, capability, edge.dst, edge.kind, edge.role, edge.binding_id)
-    for capability in capabilities:
-        for region_id in capability.regions:
-            _upsert_membership(conn, capability, region_id)
+            _upsert_edge(conn, capability, edge.dst, edge.kind, edge.role)
+    for capability in content.capabilities:
+        _upsert_membership(conn, capability, capability.domain_id)
+        for domain_id in capability.domains:
+            _upsert_membership(conn, capability, domain_id)
 
 
 def _existing(conn: psycopg.Connection, sql: str) -> set[tuple[Any, ...]]:
@@ -158,23 +213,11 @@ def _delete_rows(conn: psycopg.Connection, sql: str, rows: set[tuple[Any, ...]])
         cur.executemany(sql, list(rows))
 
 
-def _managed_capabilities(conn: psycopg.Connection, present_regions: set[str]) -> set[str]:
-    """Capabilities owned entirely by regions present in this content set."""
-    rows = conn.execute(
-        """
-        select c.id from capability c
-        where not exists (
-          select 1 from region_capability rc
-          where rc.capability_id = c.id and rc.region_id <> all(%s::text[])
-        )
-        """,
-        (sorted(present_regions),),
-    ).fetchall()
-    return {row[0] for row in rows}
-
-
 def _assessment_conflicts(
-    conn: psycopg.Connection, capability_ids: set[str], rung_keys: set[tuple[str, str, int]]
+    conn: psycopg.Connection,
+    capability_ids: set[str],
+    specific_ids: set[str],
+    rung_keys: set[tuple[str, str, int]],
 ) -> list[str]:
     conflicts: list[str] = []
     if capability_ids:
@@ -186,9 +229,17 @@ def _assessment_conflicts(
             """,
             (sorted(capability_ids),),
         ).fetchall()
-        conflicts.extend(
-            f"capability {cap_id} ({count} assessment(s))" for cap_id, count in rows
-        )
+        conflicts.extend(f"capability {cap_id} ({count} assessment(s))" for cap_id, count in rows)
+    if specific_ids:
+        rows = conn.execute(
+            """
+            select specific_id, count(*) from assessment
+            where specific_id = any(%s::text[])
+            group by specific_id order by specific_id
+            """,
+            (sorted(specific_ids),),
+        ).fetchall()
+        conflicts.extend(f"branch {branch_id} ({count} assessment(s))" for branch_id, count in rows)
 
     rung_only = [key for key in rung_keys if key[0] not in capability_ids]
     if rung_only:
@@ -217,12 +268,20 @@ def _assessment_conflicts(
 
 
 def _delete_assessments(
-    conn: psycopg.Connection, capability_ids: set[str], rung_keys: set[tuple[str, str, int]]
+    conn: psycopg.Connection,
+    capability_ids: set[str],
+    specific_ids: set[str],
+    rung_keys: set[tuple[str, str, int]],
 ) -> None:
     if capability_ids:
         conn.execute(
             "delete from assessment where capability_id = any(%s::text[])",
             (sorted(capability_ids),),
+        )
+    if specific_ids:
+        conn.execute(
+            "delete from assessment where specific_id = any(%s::text[])",
+            (sorted(specific_ids),),
         )
     if rung_keys:
         caps = [key[0] for key in rung_keys]
@@ -246,26 +305,27 @@ def _delete_absent(
 ) -> None:
     capabilities = content.capabilities
     content_ids = {cap.id for cap in capabilities}
-    present_regions = {file.region.id for file in content.files}
-    managed = _managed_capabilities(conn, present_regions)
+    desired_domains = {domain.id for domain in content.domains}
+    desired_templates = {template.id for template in content.templates}
+    desired_branches = {branch.id for branch in content.branches}
 
-    desired_memberships = {(region_id, cap.id) for cap in capabilities for region_id in cap.regions}
-    memberships_to_delete = {
-        row
-        for row in _existing(conn, "select region_id, capability_id from region_capability")
-        if row[1] in content_ids
-    } - desired_memberships
-
-    desired_edges = {
-        (cap.id, edge.dst, edge.kind, edge.binding_id)
-        for cap in capabilities
-        for edge in cap.edges
-    }
+    desired_edges = {(cap.id, edge.dst, edge.kind) for cap in capabilities for edge in cap.edges}
     edges_to_delete = {
         row
-        for row in _existing(conn, "select src, dst, kind, binding_id from edge")
+        for row in _existing(conn, "select src, dst, kind from edge")
         if row[0] in content_ids
     } - desired_edges
+
+    desired_memberships = {
+        (domain_id, cap.id)
+        for cap in capabilities
+        for domain_id in (cap.domain_id, *cap.domains)
+    }
+    memberships_to_delete = {
+        row
+        for row in _existing(conn, "select domain_id, capability_id from domain_capability")
+        if row[1] in content_ids
+    } - desired_memberships
 
     desired_rungs = {
         (cap.id, ladder.ladder_id, rung.pos)
@@ -280,14 +340,19 @@ def _delete_absent(
     all_ladders = _existing(conn, "select capability_id, ladder_id from capability_ladder")
 
     existing_capabilities = {row[0] for row in _existing(conn, "select id from capability")}
-    capabilities_to_delete = (existing_capabilities & managed) - content_ids
+    capabilities_to_delete = existing_capabilities - content_ids
+
+    existing_branches = {row[0] for row in _existing(conn, "select id from specific")}
+    branches_to_delete = existing_branches - desired_branches
 
     rungs_to_delete = {row for row in all_rungs if row[0] in content_ids} - desired_rungs
     rungs_to_delete |= {row for row in all_rungs if row[0] in capabilities_to_delete}
     ladders_to_delete = {row for row in all_ladders if row[0] in content_ids} - desired_ladders
     ladders_to_delete |= {row for row in all_ladders if row[0] in capabilities_to_delete}
 
-    conflicts = _assessment_conflicts(conn, capabilities_to_delete, rungs_to_delete)
+    conflicts = _assessment_conflicts(
+        conn, capabilities_to_delete, branches_to_delete, rungs_to_delete
+    )
     if conflicts and not allow_assessment_loss:
         raise PipelineError(
             "assessment data would be lost: "
@@ -295,24 +360,18 @@ def _delete_absent(
             + "; re-run with --allow-assessment-loss to delete it"
         )
     if allow_assessment_loss:
-        _delete_assessments(conn, capabilities_to_delete, rungs_to_delete)
+        _delete_assessments(conn, capabilities_to_delete, branches_to_delete, rungs_to_delete)
 
     _delete_rows(
         conn,
-        "delete from region_capability where region_id = %s and capability_id = %s",
+        "delete from domain_capability where domain_id = %s and capability_id = %s",
         memberships_to_delete,
     )
-    for src, dst, kind, binding_id in edges_to_delete:
-        if binding_id is None:
-            conn.execute(
-                "delete from edge where src = %s and dst = %s and kind = %s and binding_id is null",
-                (src, dst, kind),
-            )
-        else:
-            conn.execute(
-                "delete from edge where src = %s and dst = %s and kind = %s and binding_id = %s",
-                (src, dst, kind, binding_id),
-            )
+    _delete_rows(
+        conn,
+        "delete from edge where src = %s and dst = %s and kind = %s",
+        edges_to_delete,
+    )
     _delete_rows(
         conn,
         "delete from capability_rung where capability_id = %s and ladder_id = %s and pos = %s",
@@ -329,6 +388,38 @@ def _delete_absent(
         {(cap_id,) for cap_id in capabilities_to_delete},
     )
 
+    # Children before parents so the self-referencing FK never blocks.
+    branch_rows = conn.execute("select id, parent_id from specific").fetchall()
+    depth: dict[str, int] = {}
+    parents = {row[0]: row[1] for row in branch_rows}
+
+    def branch_depth(branch_id: str) -> int:
+        seen: set[str] = set()
+        current = branch_id
+        count = 0
+        while parents.get(current) is not None and current not in seen:
+            seen.add(current)
+            current = parents[current]
+            count += 1
+        return count
+
+    for branch_id in sorted(branches_to_delete, key=branch_depth, reverse=True):
+        depth[branch_id] = branch_depth(branch_id)
+        conn.execute("delete from specific where id = %s", (branch_id,))
+
+    existing_templates = {row[0] for row in _existing(conn, "select id from template")}
+    existing_domains = {row[0] for row in _existing(conn, "select id from domain")}
+    _delete_rows(
+        conn,
+        "delete from template where id = %s",
+        {(template_id,) for template_id in existing_templates - desired_templates},
+    )
+    _delete_rows(
+        conn,
+        "delete from domain where id = %s",
+        {(domain_id,) for domain_id in existing_domains - desired_domains},
+    )
+
 
 def apply(
     url: str | None, content: Content, allow_assessment_loss: bool = False
@@ -339,8 +430,8 @@ def apply(
     if errors:
         details = "\n".join(f"{finding.code} {finding.location}: {finding.message}" for finding in errors)
         raise PipelineError(f"{len(errors)} lint error(s), refusing to apply:\n{details}")
-    if not content.files:
-        raise PipelineError("no content files found; refusing to clear capabilities")
+    if not content.capabilities:
+        raise PipelineError("no capabilities found; refusing to clear the tree")
 
     url = database_url(url)
     with connect(url) as conn, conn.transaction():

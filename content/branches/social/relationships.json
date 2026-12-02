@@ -1,0 +1,11 @@
+{
+  "branch": {
+    "parent": null,
+    "domain": "social",
+    "template": "social.relationships",
+    "label": "Relationships",
+    "suggested": false,
+    "default_child_template": null,
+    "sort": 10
+  }
+}

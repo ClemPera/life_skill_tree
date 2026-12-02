@@ -1,0 +1,150 @@
+{
+  "template": {
+    "id": "domestic.home",
+    "domain": "domestic",
+    "label": "Home upkeep",
+    "kind": "domestic",
+    "sort": 20
+  },
+  "capabilities": [
+    {
+      "id": "can-clean-a-bathroom",
+      "kind": "atom",
+      "title": "can clean a bathroom",
+      "verb": "clean",
+      "object": "a bathroom",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "domains": [
+        "motor"
+      ],
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        },
+        {
+          "ladder_id": "motor",
+          "is_primary": false,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-maintain-a-home",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-do-a-load-of-laundry",
+      "kind": "atom",
+      "title": "can do a load of laundry",
+      "verb": "do",
+      "object": "a load of laundry",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        },
+        {
+          "ladder_id": "motor",
+          "is_primary": false,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-maintain-a-home",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-empty-the-bins",
+      "kind": "atom",
+      "title": "can empty the bins",
+      "verb": "empty",
+      "object": "the bins",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-maintain-a-home",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-fold-a-fitted-sheet",
+      "kind": "atom",
+      "title": "can fold a fitted sheet",
+      "verb": "fold",
+      "object": "a fitted sheet",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "domains": [
+        "motor"
+      ],
+      "ladders": [
+        {
+          "ladder_id": "motor",
+          "is_primary": true,
+          "rungs": []
+        },
+        {
+          "ladder_id": "life_admin",
+          "is_primary": false,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-maintain-a-home",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-maintain-a-home",
+      "kind": "group",
+      "title": "can maintain a home",
+      "verb": "maintain",
+      "object": "a home",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

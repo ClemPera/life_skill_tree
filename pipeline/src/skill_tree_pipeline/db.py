@@ -28,4 +28,4 @@ def migrations_dir() -> Path:
 
 
 def content_dir() -> Path:
-    return Path(__file__).resolve().parents[3] / "content" / "regions"
+    return Path(__file__).resolve().parents[3] / "content"

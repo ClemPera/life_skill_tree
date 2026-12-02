@@ -1,4 +1,4 @@
-"""Seed and validation constants for ladders, rungs, bindings and regions."""
+"""Seed constants for ladders and their rungs."""
 
 from __future__ import annotations
 
@@ -12,19 +12,6 @@ class Ladder(NamedTuple):
     solid_pos: int
     stale_after: str
     rungs: tuple[tuple[int, str], ...]
-
-
-class Binding(NamedTuple):
-    id: str
-    label: str
-    kind: str
-
-
-class Region(NamedTuple):
-    id: str
-    name: str
-    color: str
-    skeleton: bool = False
 
 
 LADDERS: tuple[Ladder, ...] = (
@@ -101,21 +88,4 @@ LADDERS: tuple[Ladder, ...] = (
         stale_after="36 months",
         rungs=((1, "Imitates"), (2, "From reference"), (3, "Independent"), (4, "Own voice")),
     ),
-)
-
-BINDINGS: tuple[Binding, ...] = (
-    Binding(id="global", label="Global", kind="global"),
-    Binding(id="ja", label="Japanese", kind="language"),
-    Binding(id="ru", label="Russian", kind="language"),
-    Binding(id="guitar", label="Guitar", kind="instrument"),
-)
-
-REGIONS: tuple[Region, ...] = (
-    Region(id="language", name="Language", color="#3b82f6"),
-    Region(id="tool", name="Tool", color="#8b5cf6"),
-    Region(id="domestic", name="Domestic", color="#f59e0b", skeleton=True),
-    Region(id="motor", name="Motor", color="#ef4444", skeleton=True),
-    Region(id="knowledge", name="Knowledge", color="#06b6d4", skeleton=True),
-    Region(id="social", name="Social", color="#ec4899", skeleton=True),
-    Region(id="creative", name="Creative", color="#84cc16", skeleton=True),
 )

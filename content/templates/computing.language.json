@@ -1,0 +1,137 @@
+{
+  "template": {
+    "id": "computing.language",
+    "domain": "knowledge",
+    "label": "A programming language",
+    "kind": "computing",
+    "sort": 20
+  },
+  "capabilities": [
+    {
+      "id": "can-test-a-function",
+      "kind": "atom",
+      "title": "can test a function",
+      "verb": "test",
+      "object": "a function",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "writes a test for one function and makes it pass"
+            },
+            {
+              "pos": 3,
+              "descriptor": "covers the edge cases and keeps the suite fast enough to run on every change"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-write-a-program",
+          "kind": "member_of",
+          "role": "optional"
+        }
+      ]
+    },
+    {
+      "id": "can-use-the-build-tool",
+      "kind": "atom",
+      "title": "can use the build tool",
+      "verb": "use",
+      "object": "the build tool",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "runs the build, tests and formatter through the project's own tool"
+            },
+            {
+              "pos": 3,
+              "descriptor": "adds a dependency and changes build settings without breaking the project"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-write-a-program",
+          "kind": "member_of",
+          "role": "optional"
+        }
+      ]
+    },
+    {
+      "id": "can-use-the-standard-library",
+      "kind": "atom",
+      "title": "can use the standard library",
+      "verb": "use",
+      "object": "the standard library",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "reaches for the built-in collection, string and file helpers instead of writing them by hand"
+            },
+            {
+              "pos": 3,
+              "descriptor": "picks the right built-in type for the job and knows when the library stops being enough"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-write-a-program",
+          "kind": "member_of",
+          "role": "optional"
+        }
+      ]
+    },
+    {
+      "id": "can-write-a-program",
+      "kind": "group",
+      "title": "can write a program",
+      "verb": "write",
+      "object": "a program",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "writes a small program from scratch that produces the expected output"
+            },
+            {
+              "pos": 3,
+              "descriptor": "structures a program across a few files and handles bad input without crashing"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

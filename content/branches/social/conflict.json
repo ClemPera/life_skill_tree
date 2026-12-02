@@ -1,0 +1,11 @@
+{
+  "branch": {
+    "parent": null,
+    "domain": "social",
+    "template": "social.conflict",
+    "label": "Conflict",
+    "suggested": false,
+    "default_child_template": null,
+    "sort": 30
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "template": {
+    "id": "computing.versioning",
+    "domain": "knowledge",
+    "label": "Version control",
+    "kind": "computing",
+    "sort": 30
+  },
+  "capabilities": [
+    {
+      "id": "can-commit-changes",
+      "kind": "atom",
+      "title": "can commit changes",
+      "verb": "commit",
+      "object": "changes",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "stages the files they meant to change and writes a message describing the change"
+            },
+            {
+              "pos": 3,
+              "descriptor": "splits work into commits that each build and pass tests, and rewrites a message before sharing it"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-use-version-control",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-rebase-a-branch",
+      "kind": "atom",
+      "title": "can rebase a branch",
+      "verb": "rebase",
+      "object": "a branch",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 3,
+              "descriptor": "rebases a local branch onto the main line and fixes the one conflict it causes"
+            },
+            {
+              "pos": 4,
+              "descriptor": "rewrites a messy branch into a clean sequence before review and explains the new order"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-use-version-control",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        },
+        {
+          "dst": "can-commit-changes",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-resolve-a-merge-conflict",
+      "kind": "atom",
+      "title": "can resolve a merge conflict",
+      "verb": "resolve",
+      "object": "a merge conflict",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 3,
+              "descriptor": "reads both sides of a conflicted file and keeps the intended change from each"
+            },
+            {
+              "pos": 4,
+              "descriptor": "resolves a conflict across several files and confirms the result by running the affected tests"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-use-version-control",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-commit-changes",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-rebase-a-branch",
+          "kind": "suggests",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-use-version-control",
+      "kind": "group",
+      "title": "can use version control",
+      "verb": "use",
+      "object": "version control",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

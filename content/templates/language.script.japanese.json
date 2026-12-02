@@ -1,0 +1,65 @@
+{
+  "template": {
+    "id": "language.script.japanese",
+    "domain": "language",
+    "label": "Japanese script",
+    "kind": "language",
+    "sort": 20
+  },
+  "capabilities": [
+    {
+      "id": "can-decode-hiragana",
+      "kind": "atom",
+      "title": "can decode hiragana",
+      "verb": "decode",
+      "object": "hiragana",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 1,
+              "descriptor": "sounds out the hiragana on a short sign with a chart open beside them"
+            },
+            {
+              "pos": 2,
+              "descriptor": "reads any hiragana word aloud without a chart, slowly but correctly"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-decode-katakana",
+      "kind": "atom",
+      "title": "can decode katakana",
+      "verb": "decode",
+      "object": "katakana",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 1,
+              "descriptor": "recognises the katakana shapes that recur in loanwords on a menu"
+            },
+            {
+              "pos": 2,
+              "descriptor": "reads a loanword in katakana aloud and matches it to the English word"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

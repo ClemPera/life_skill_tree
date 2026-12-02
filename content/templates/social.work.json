@@ -1,0 +1,129 @@
+{
+  "template": {
+    "id": "social.work",
+    "domain": "social",
+    "label": "Working with others",
+    "kind": "social",
+    "sort": 20
+  },
+  "capabilities": [
+    {
+      "id": "can-delegate-a-task",
+      "kind": "atom",
+      "title": "can delegate a task",
+      "verb": "delegate",
+      "object": "a task",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-work-with-others",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-give-feedback",
+      "kind": "atom",
+      "title": "can give feedback",
+      "verb": "give",
+      "object": "feedback",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-work-with-others",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-negotiate-a-deadline",
+      "kind": "atom",
+      "title": "can negotiate a deadline",
+      "verb": "negotiate",
+      "object": "a deadline",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-work-with-others",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-run-a-meeting",
+      "kind": "atom",
+      "title": "can run a meeting",
+      "verb": "run",
+      "object": "a meeting",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-work-with-others",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-work-with-others",
+      "kind": "group",
+      "title": "can work with others",
+      "verb": "work",
+      "object": "with others",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

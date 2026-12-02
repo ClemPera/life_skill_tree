@@ -1,4 +1,4 @@
-"""Load authored content files into typed structures."""
+"""Load authored v2 content: domains, templates, branches and capabilities."""
 
 from __future__ import annotations
 
@@ -11,10 +11,32 @@ from .db import PipelineError
 
 
 @dataclass(frozen=True)
-class Region:
+class Domain:
     id: str
     name: str
     color: str | None
+    sort: int
+
+
+@dataclass(frozen=True)
+class Template:
+    id: str
+    domain_id: str
+    label: str
+    kind: str
+    sort: int
+
+
+@dataclass(frozen=True)
+class Branch:
+    id: str
+    parent_id: str | None
+    domain_id: str
+    template_id: str
+    label: str
+    is_suggested: bool
+    default_child_template_id: str | None
+    sort: int
 
 
 @dataclass(frozen=True)
@@ -35,7 +57,6 @@ class Edge:
     dst: str
     kind: str
     role: str
-    binding_id: str | None
 
 
 @dataclass(frozen=True)
@@ -48,29 +69,32 @@ class Capability:
     conditions: str | None
     foundation: bool
     stale_after: int | None
-    regions: tuple[str, ...]
+    domain_id: str
+    template_id: str | None
+    domains: tuple[str, ...]
     ladders: tuple[LadderBinding, ...]
     edges: tuple[Edge, ...]
 
-
-@dataclass(frozen=True)
-class ContentFile:
-    stem: str
-    region: Region
-    capabilities: tuple[Capability, ...]
+    @property
+    def location(self) -> str:
+        return f"{self.template_id or self.domain_id}:{self.id}"
 
 
 @dataclass(frozen=True)
 class Content:
-    files: tuple[ContentFile, ...]
+    domains: tuple[Domain, ...]
+    templates: tuple[Template, ...]
+    branches: tuple[Branch, ...]
+    capabilities: tuple[Capability, ...]
 
-    @property
-    def capabilities(self) -> tuple[Capability, ...]:
-        return tuple(cap for file in self.files for cap in file.capabilities)
+    def domain(self, domain_id: str) -> Domain | None:
+        return next((domain for domain in self.domains if domain.id == domain_id), None)
 
-    @property
-    def regions(self) -> tuple[Region, ...]:
-        return tuple(file.region for file in self.files)
+    def template(self, template_id: str) -> Template | None:
+        return next((template for template in self.templates if template.id == template_id), None)
+
+    def branch(self, branch_id: str) -> Branch | None:
+        return next((branch for branch in self.branches if branch.id == branch_id), None)
 
 
 def _fail(where: str, message: str) -> PipelineError:
@@ -95,12 +119,16 @@ def _required(obj: dict[str, Any], key: str, where: str) -> Any:
     return obj[key]
 
 
-def _string(value: Any, where: str, *, nullable: bool = False) -> str | None:
-    if value is None and nullable:
-        return None
+def _string(value: Any, where: str) -> str:
     if not isinstance(value, str):
         raise _fail(where, "expected a string")
     return value
+
+
+def _optional_string(obj: dict[str, Any], key: str, where: str) -> str | None:
+    if key not in obj or obj[key] is None:
+        return None
+    return _string(obj[key], f"{where}.{key}")
 
 
 def _boolean(value: Any, where: str) -> bool:
@@ -109,31 +137,80 @@ def _boolean(value: Any, where: str) -> bool:
     return value
 
 
-def _integer(value: Any, where: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise _fail(where, "expected an integer")
-    return value
-
-
-def _optional_string(obj: dict[str, Any], key: str, where: str) -> str | None:
-    if key not in obj:
-        return None
-    return _string(obj[key], f"{where}.{key}", nullable=True)
-
-
 def _optional_bool(obj: dict[str, Any], key: str, where: str, default: bool) -> bool:
     if key not in obj:
         return default
     return _boolean(obj[key], f"{where}.{key}")
 
 
-def _parse_region(raw: Any, where: str) -> Region:
+def _integer(value: Any, where: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise _fail(where, "expected an integer")
+    return value
+
+
+def _optional_int(obj: dict[str, Any], key: str, where: str, default: int) -> int:
+    if key not in obj:
+        return default
+    return _integer(obj[key], f"{where}.{key}")
+
+
+def _read_file(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise PipelineError(
+            f"{path}: invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}"
+        ) from exc
+    except OSError as exc:
+        raise PipelineError(f"{path}: cannot read file: {exc}") from exc
+
+
+def _parse_domain(raw: Any, where: str) -> Domain:
     obj = _object(raw, where)
-    return Region(
+    return Domain(
         id=_string(_required(obj, "id", where), f"{where}.id"),
         name=_string(_required(obj, "name", where), f"{where}.name"),
         color=_optional_string(obj, "color", where),
+        sort=_optional_int(obj, "sort", where, 0),
     )
+
+
+def _parse_template(raw: Any, where: str) -> Template:
+    obj = _object(raw, where)
+    return Template(
+        id=_string(_required(obj, "id", where), f"{where}.id"),
+        domain_id=_string(_required(obj, "domain", where), f"{where}.domain"),
+        label=_string(_required(obj, "label", where), f"{where}.label"),
+        kind=_string(_required(obj, "kind", where), f"{where}.kind"),
+        sort=_optional_int(obj, "sort", where, 0),
+    )
+
+
+def _parse_branch(raw: Any, where: str, branch_id: str) -> Branch:
+    obj = _object(raw, where)
+    parent = _optional_string(obj, "parent", where)
+    domain_id = _string(_required(obj, "domain", where), f"{where}.domain")
+    if parent is None:
+        expected = f"{domain_id}/{_slug(branch_id)}"
+    else:
+        expected = f"{parent}/{_slug(branch_id)}"
+    if branch_id != expected:
+        raise _fail(where, f"branch path {branch_id!r} must be {expected!r}")
+    return Branch(
+        id=branch_id,
+        parent_id=parent,
+        domain_id=domain_id,
+        template_id=_string(_required(obj, "template", where), f"{where}.template"),
+        label=_string(_required(obj, "label", where), f"{where}.label"),
+        is_suggested=_optional_bool(obj, "suggested", where, False),
+        default_child_template_id=_optional_string(obj, "default_child_template", where),
+        sort=_optional_int(obj, "sort", where, 0),
+    )
+
+
+def _slug(branch_id: str) -> str:
+    return branch_id.rsplit("/", 1)[-1]
 
 
 def _parse_rung(raw: Any, where: str) -> RungDescriptor:
@@ -162,15 +239,20 @@ def _parse_edge(raw: Any, where: str) -> Edge:
         dst=_string(_required(obj, "dst", where), f"{where}.dst"),
         kind=_string(_required(obj, "kind", where), f"{where}.kind"),
         role=_string(_required(obj, "role", where), f"{where}.role"),
-        binding_id=_optional_string(obj, "binding_id", where),
     )
 
 
-def _parse_capability(raw: Any, where: str) -> Capability:
+def _parse_capability(
+    raw: Any,
+    where: str,
+    *,
+    domain_id: str,
+    template_id: str | None,
+) -> Capability:
     obj = _object(raw, where)
     ladders = _list(_required(obj, "ladders", where), f"{where}.ladders")
     edges = _list(_required(obj, "edges", where), f"{where}.edges")
-    regions = _list(_required(obj, "regions", where), f"{where}.regions")
+    domains = _list(obj.get("domains", []), f"{where}.domains")
     return Capability(
         id=_string(_required(obj, "id", where), f"{where}.id"),
         kind=_string(_required(obj, "kind", where), f"{where}.kind"),
@@ -181,9 +263,11 @@ def _parse_capability(raw: Any, where: str) -> Capability:
         foundation=_optional_bool(obj, "foundation", where, False),
         # Shape is lint's job: a bad stale_after must reach lint as a finding, not a load error.
         stale_after=obj.get("stale_after"),
-        regions=tuple(
-            _string(value, f"{where}.regions[{index}]")
-            for index, value in enumerate(regions)
+        domain_id=domain_id,
+        template_id=template_id,
+        domains=tuple(
+            _string(value, f"{where}.domains[{index}]")
+            for index, value in enumerate(domains)
         ),
         ladders=tuple(
             _parse_ladder(ladder, f"{where}.ladders[{index}]")
@@ -195,37 +279,79 @@ def _parse_capability(raw: Any, where: str) -> Capability:
     )
 
 
-def _read_file(path: Path) -> Any:
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise PipelineError(
-            f"{path}: invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}"
-        ) from exc
-    except OSError as exc:
-        raise PipelineError(f"{path}: cannot read file: {exc}") from exc
+def _load_domains(directory: Path) -> tuple[tuple[Domain, ...], list[Capability]]:
+    domains: list[Domain] = []
+    capabilities: list[Capability] = []
+    for path in sorted(directory.glob("*.json")):
+        where = str(path)
+        obj = _object(_read_file(path), where)
+        domain = _parse_domain(_required(obj, "domain", where), f"{where}.domain")
+        if path.stem != domain.id:
+            raise _fail(where, f"file stem {path.stem!r} does not match domain id {domain.id!r}")
+        domains.append(domain)
+        for index, raw in enumerate(_list(_required(obj, "capabilities", where), f"{where}.capabilities")):
+            capabilities.append(
+                _parse_capability(
+                    raw,
+                    f"{where}.capabilities[{index}]",
+                    domain_id=domain.id,
+                    template_id=None,
+                )
+            )
+    return tuple(domains), capabilities
+
+
+def _load_templates(directory: Path) -> tuple[tuple[Template, ...], list[Capability]]:
+    templates: list[Template] = []
+    capabilities: list[Capability] = []
+    for path in sorted(directory.glob("*.json")):
+        where = str(path)
+        obj = _object(_read_file(path), where)
+        template = _parse_template(_required(obj, "template", where), f"{where}.template")
+        if path.stem != template.id:
+            raise _fail(where, f"file stem {path.stem!r} does not match template id {template.id!r}")
+        templates.append(template)
+        for index, raw in enumerate(_list(_required(obj, "capabilities", where), f"{where}.capabilities")):
+            capabilities.append(
+                _parse_capability(
+                    raw,
+                    f"{where}.capabilities[{index}]",
+                    domain_id=template.domain_id,
+                    template_id=template.id,
+                )
+            )
+    return tuple(templates), capabilities
+
+
+def _load_branches(directory: Path) -> tuple[Branch, ...]:
+    branches: list[Branch] = []
+    for path in sorted(directory.rglob("*.json")):
+        where = str(path)
+        branch_id = path.relative_to(directory).with_suffix("").as_posix()
+        obj = _object(_read_file(path), where)
+        branches.append(_parse_branch(_required(obj, "branch", where), f"{where}.branch", branch_id))
+    return tuple(branches)
 
 
 def load(content_dir: Path) -> Content:
-    """Parse every ``*.json`` file under ``content_dir``."""
-    directory = Path(content_dir)
-    if not directory.is_dir():
-        raise PipelineError(f"content directory not found: {directory}")
-    files: list[ContentFile] = []
-    for path in sorted(directory.glob("*.json")):
-        where = str(path)
-        raw = _read_file(path)
-        obj = _object(raw, where)
-        region = _parse_region(_required(obj, "region", where), f"{where}.region")
-        capabilities = _list(_required(obj, "capabilities", where), f"{where}.capabilities")
-        files.append(
-            ContentFile(
-                stem=path.stem,
-                region=region,
-                capabilities=tuple(
-                    _parse_capability(cap, f"{where}.capabilities[{index}]")
-                    for index, cap in enumerate(capabilities)
-                ),
-            )
-        )
-    return Content(files=tuple(files))
+    """Parse ``content/domains``, ``content/templates`` and ``content/branches``."""
+    root = Path(content_dir)
+    if not root.is_dir():
+        raise PipelineError(f"content directory not found: {root}")
+    for required in ("domains", "templates", "branches"):
+        if not (root / required).is_dir():
+            raise PipelineError(f"content directory is missing {required}/: {root}")
+
+    domains, shared = _load_domains(root / "domains")
+    templates, owned = _load_templates(root / "templates")
+    branches = _load_branches(root / "branches")
+
+    if not domains:
+        raise PipelineError("no domain files found")
+
+    return Content(
+        domains=domains,
+        templates=templates,
+        branches=branches,
+        capabilities=tuple(shared + owned),
+    )

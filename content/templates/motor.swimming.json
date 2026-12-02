@@ -1,0 +1,29 @@
+{
+  "template": {
+    "id": "motor.swimming",
+    "domain": "motor",
+    "label": "Swimming",
+    "kind": "motor",
+    "sort": 20
+  },
+  "capabilities": [
+    {
+      "id": "can-swim-a-length",
+      "kind": "atom",
+      "title": "can swim a length",
+      "verb": "swim",
+      "object": "a length",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "motor",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

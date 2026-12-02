@@ -1,0 +1,11 @@
+{
+  "branch": {
+    "parent": null,
+    "domain": "domestic",
+    "template": "domestic.admin",
+    "label": "Household admin",
+    "suggested": false,
+    "default_child_template": null,
+    "sort": 10
+  }
+}

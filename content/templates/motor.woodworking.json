@@ -1,0 +1,83 @@
+{
+  "template": {
+    "id": "motor.woodworking",
+    "domain": "motor",
+    "label": "Woodworking",
+    "kind": "motor",
+    "sort": 30
+  },
+  "capabilities": [
+    {
+      "id": "can-drive-a-screw",
+      "kind": "atom",
+      "title": "can drive a screw",
+      "verb": "drive",
+      "object": "a screw",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "motor",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-sharpen-a-knife",
+      "kind": "atom",
+      "title": "can sharpen a knife",
+      "verb": "sharpen",
+      "object": "a knife",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "motor",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-solder-a-wire",
+      "kind": "atom",
+      "title": "can solder a wire",
+      "verb": "solder",
+      "object": "a wire",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "motor",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-use-a-hammer",
+      "kind": "atom",
+      "title": "can use a hammer",
+      "verb": "use",
+      "object": "a hammer",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "motor",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

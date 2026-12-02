@@ -1,0 +1,11 @@
+{
+  "branch": {
+    "parent": null,
+    "domain": "creative",
+    "template": "creative.image",
+    "label": "Painting",
+    "suggested": false,
+    "default_child_template": null,
+    "sort": 30
+  }
+}

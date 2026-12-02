@@ -1,0 +1,104 @@
+{
+  "template": {
+    "id": "social.relationships",
+    "domain": "social",
+    "label": "Relationships",
+    "kind": "social",
+    "sort": 10
+  },
+  "capabilities": [
+    {
+      "id": "can-ask-for-help",
+      "kind": "atom",
+      "title": "can ask for help",
+      "verb": "ask",
+      "object": "for help",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-build-a-relationship",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-build-a-relationship",
+      "kind": "group",
+      "title": "can build a relationship",
+      "verb": "build",
+      "object": "a relationship",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-send-a-check-in-message",
+      "kind": "atom",
+      "title": "can send a check-in message",
+      "verb": "send",
+      "object": "a check-in message",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-build-a-relationship",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-start-a-conversation-with-a-stranger",
+      "kind": "atom",
+      "title": "can start a conversation with a stranger",
+      "verb": "start",
+      "object": "a conversation with a stranger",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-build-a-relationship",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    }
+  ]
+}

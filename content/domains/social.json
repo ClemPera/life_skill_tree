@@ -1,0 +1,9 @@
+{
+  "domain": {
+    "id": "social",
+    "name": "Social",
+    "color": "#ec4899",
+    "sort": 5
+  },
+  "capabilities": []
+}

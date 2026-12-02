@@ -1,0 +1,47 @@
+{
+  "template": {
+    "id": "motor.cycling",
+    "domain": "motor",
+    "label": "Cycling",
+    "kind": "motor",
+    "sort": 10
+  },
+  "capabilities": [
+    {
+      "id": "can-carry-a-heavy-box",
+      "kind": "atom",
+      "title": "can carry a heavy box",
+      "verb": "carry",
+      "object": "a heavy box",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "motor",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-ride-a-bicycle",
+      "kind": "atom",
+      "title": "can ride a bicycle",
+      "verb": "ride",
+      "object": "a bicycle",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "motor",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

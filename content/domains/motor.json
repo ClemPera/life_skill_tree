@@ -1,0 +1,9 @@
+{
+  "domain": {
+    "id": "motor",
+    "name": "Motor",
+    "color": "#ef4444",
+    "sort": 3
+  },
+  "capabilities": []
+}

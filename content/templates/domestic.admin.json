@@ -1,0 +1,174 @@
+{
+  "template": {
+    "id": "domestic.admin",
+    "domain": "domestic",
+    "label": "Household admin",
+    "kind": "admin",
+    "sort": 10
+  },
+  "capabilities": [
+    {
+      "id": "can-book-a-doctor-appointment",
+      "kind": "atom",
+      "title": "can book a doctor's appointment",
+      "verb": "book",
+      "object": "a doctor's appointment",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "domains": [
+        "social"
+      ],
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        },
+        {
+          "ladder_id": "social",
+          "is_primary": false,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-manage-household-admin",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-file-a-tax-return",
+      "kind": "atom",
+      "title": "can file a tax return",
+      "verb": "file",
+      "object": "a tax return",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-manage-household-admin",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-read-a-simple-instruction-manual",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-manage-household-admin",
+      "kind": "group",
+      "title": "can manage household admin",
+      "verb": "manage",
+      "object": "household admin",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-pay-a-bill-on-time",
+      "kind": "atom",
+      "title": "can pay a bill on time",
+      "verb": "pay",
+      "object": "a bill on time",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-manage-household-admin",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-renew-a-passport",
+      "kind": "atom",
+      "title": "can renew a passport",
+      "verb": "renew",
+      "object": "a passport",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-manage-household-admin",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-read-a-simple-instruction-manual",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-track-a-monthly-budget",
+      "kind": "atom",
+      "title": "can track a monthly budget",
+      "verb": "track",
+      "object": "a monthly budget",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-manage-household-admin",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    }
+  ]
+}

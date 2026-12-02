@@ -1,0 +1,60 @@
+{
+  "template": {
+    "id": "creative.music",
+    "domain": "creative",
+    "label": "Music",
+    "kind": "creative",
+    "sort": 10
+  },
+  "capabilities": [
+    {
+      "id": "can-make-music",
+      "kind": "group",
+      "title": "can make music",
+      "verb": "make",
+      "object": "music",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "creative",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-play-a-song",
+      "kind": "atom",
+      "title": "can play a song",
+      "verb": "play",
+      "object": "a song",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "creative",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-make-music",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-keep-time",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    }
+  ]
+}

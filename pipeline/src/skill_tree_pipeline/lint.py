@@ -1,4 +1,4 @@
-"""Offline lint of authored content against the seed constants."""
+"""Offline lint of authored v2 content against the seed constants."""
 
 from __future__ import annotations
 
@@ -6,11 +6,12 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-from .content import Capability, Content, ContentFile
-from .seed_data import BINDINGS, LADDERS, REGIONS
+from .content import Capability, Content
+from .seed_data import LADDERS
 
 CAP_ID_RE = re.compile(r"^can-[a-z0-9]+(-[a-z0-9]+)*$")
 LEVEL_RE = re.compile(r"\b(level|rung|lvl)\s*#?\s*\d+\b", re.IGNORECASE)
+TEMPLATE_ID_RE = re.compile(r"^[a-z0-9]+(\.[a-z0-9-]+)+$")
 
 KINDS = {"atom", "group"}
 EDGE_KINDS = {"part_of", "member_of", "specializes", "requires", "suggests"}
@@ -23,10 +24,6 @@ RUNG_LABELS = sorted({label for ladder in LADDERS for _, label in ladder.rungs})
 RUNG_LABEL_RES = tuple(
     (label, re.compile(rf"\b{re.escape(label)}\b", re.IGNORECASE)) for label in RUNG_LABELS
 )
-BINDING_IDS = {binding.id for binding in BINDINGS}
-REGION_IDS = {region.id for region in REGIONS}
-REGION_ORDER = {region.id: index for index, region in enumerate(REGIONS)}
-SKELETON_REGIONS = {region.id for region in REGIONS if region.skeleton}
 
 Severity = Literal["error", "warning"]
 
@@ -39,16 +36,16 @@ class Finding:
     message: str
 
 
+def format_finding(finding: Finding) -> str:
+    return f"{finding.severity}: {finding.code} {finding.location}: {finding.message}"
+
+
 def _error(findings: list[Finding], code: str, location: str, message: str) -> None:
     findings.append(Finding("error", code, location, message))
 
 
 def _warning(findings: list[Finding], code: str, location: str, message: str) -> None:
     findings.append(Finding("warning", code, location, message))
-
-
-def _location(file: ContentFile, capability: Capability) -> str:
-    return f"{file.stem}.json:{capability.id}"
 
 
 def _descriptor_label(descriptor: str) -> str | None:
@@ -58,18 +55,104 @@ def _descriptor_label(descriptor: str) -> str | None:
     return None
 
 
-def _lint_file(file: ContentFile, findings: list[Finding]) -> None:
-    if file.stem != file.region.id:
-        _error(
-            findings,
-            "file-stem",
-            f"{file.stem}.json",
-            f"file stem {file.stem!r} does not match region id {file.region.id!r}",
-        )
-    if not file.region.id.strip():
-        _error(findings, "region-id-empty", f"{file.stem}.json", "region id is empty")
-    if not file.region.name.strip():
-        _error(findings, "region-name-empty", f"{file.stem}.json", "region name is empty")
+def _lint_domains(content: Content, findings: list[Finding]) -> None:
+    seen: set[str] = set()
+    for domain in content.domains:
+        location = f"domains/{domain.id}.json"
+        if not domain.id.strip():
+            _error(findings, "domain-id-empty", location, "domain id is empty")
+        if domain.id in seen:
+            _error(findings, "domain-duplicate", location, f"duplicate domain id {domain.id!r}")
+        seen.add(domain.id)
+        if not domain.name.strip():
+            _error(findings, "domain-name-empty", location, "domain name is empty")
+
+
+def _lint_templates(content: Content, findings: list[Finding]) -> None:
+    domains = {domain.id for domain in content.domains}
+    seen: set[str] = set()
+    for template in content.templates:
+        location = f"templates/{template.id}.json"
+        if not TEMPLATE_ID_RE.match(template.id):
+            _error(
+                findings,
+                "template-id-format",
+                location,
+                f"template id {template.id!r} must look like 'area.topic'",
+            )
+        if template.id in seen:
+            _error(findings, "template-duplicate", location, f"duplicate template id {template.id!r}")
+        seen.add(template.id)
+        if template.domain_id not in domains:
+            _error(
+                findings,
+                "template-domain",
+                location,
+                f"template domain {template.domain_id!r} is not an authored domain",
+            )
+        if not template.label.strip():
+            _error(findings, "template-label-empty", location, "template label is empty")
+        if not template.kind.strip():
+            _error(findings, "template-kind-empty", location, "template kind is empty")
+        owned = [cap for cap in content.capabilities if cap.template_id == template.id]
+        if not owned:
+            _warning(findings, "template-empty", location, "template has no capabilities")
+
+
+def _lint_branches(content: Content, findings: list[Finding]) -> None:
+    domains = {domain.id for domain in content.domains}
+    templates = {template.id for template in content.templates}
+    branches = {branch.id: branch for branch in content.branches}
+    for branch in content.branches:
+        location = f"branches/{branch.id}.json"
+        if branch.domain_id not in domains:
+            _error(
+                findings,
+                "branch-domain",
+                location,
+                f"branch domain {branch.domain_id!r} is not an authored domain",
+            )
+        if branch.template_id not in templates:
+            _error(
+                findings,
+                "branch-template",
+                location,
+                f"branch template {branch.template_id!r} is not authored",
+            )
+        if branch.default_child_template_id is not None and (
+            branch.default_child_template_id not in templates
+        ):
+            _error(
+                findings,
+                "branch-child-template",
+                location,
+                f"default child template {branch.default_child_template_id!r} is not authored",
+            )
+        if branch.parent_id is not None:
+            parent = branches.get(branch.parent_id)
+            if parent is None:
+                _error(
+                    findings,
+                    "branch-parent",
+                    location,
+                    f"parent branch {branch.parent_id!r} is not authored",
+                )
+            elif parent.domain_id != branch.domain_id:
+                _error(
+                    findings,
+                    "branch-parent-domain",
+                    location,
+                    "branch and parent must share a domain",
+                )
+        if not branch.label.strip():
+            _error(findings, "branch-label-empty", location, "branch label is empty")
+        if branch.is_suggested and branch.parent_id is None:
+            _warning(
+                findings,
+                "branch-suggested-root",
+                location,
+                "top-level branches are always offered; suggested has no effect",
+            )
 
 
 def _lint_identity(capability: Capability, location: str, findings: list[Finding]) -> None:
@@ -78,395 +161,214 @@ def _lint_identity(capability: Capability, location: str, findings: list[Finding
             findings,
             "cap-id-format",
             location,
-            f"id {capability.id!r} is not kebab-case prefixed 'can-'",
+            f"capability id {capability.id!r} must be kebab-case starting with 'can-'",
         )
     if capability.kind not in KINDS:
-        _error(findings, "cap-kind", location, f"kind {capability.kind!r} is not atom or group")
-
-    verb = (capability.verb or "").strip()
-    obj = (capability.object or "").strip()
-    if len(verb.split()) != 1:
-        _error(findings, "cap-verb", location, f"verb {capability.verb!r} must be one word")
-    if not obj:
-        _error(findings, "cap-object", location, "object is empty")
-
-    if capability.conditions:
-        expected = f"can {verb} {obj} under {capability.conditions}"
-    else:
-        expected = f"can {verb} {obj}"
-    if capability.title != expected:
-        _error(findings, "cap-title", location, f"title should be {expected!r}")
-
-
-def _lint_stale_after(capability: Capability, location: str, findings: list[Finding]) -> None:
-    value = capability.stale_after
-    if value is None:
-        return
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        _error(
-            findings,
-            "stale-after",
-            location,
-            f"stale_after must be a positive number of months or null, got {value!r}",
-        )
+        _error(findings, "cap-kind", location, f"kind {capability.kind!r} must be atom or group")
+    if not capability.title.strip():
+        _error(findings, "cap-title-empty", location, "title is empty")
+    if LEVEL_RE.search(capability.title):
+        _error(findings, "cap-title-level", location, "title must not reference a numeric level")
+    if capability.stale_after is not None and (
+        isinstance(capability.stale_after, bool)
+        or not isinstance(capability.stale_after, int)
+        or capability.stale_after <= 0
+    ):
+        _error(findings, "cap-stale-after", location, "stale_after must be a positive integer")
 
 
 def _lint_ladders(capability: Capability, location: str, findings: list[Finding]) -> None:
     if not capability.ladders:
-        _error(findings, "ladder-missing", location, "at least one ladder is required")
+        _error(findings, "cap-ladders-empty", location, "at least one ladder is required")
         return
-
-    primaries = sum(1 for ladder in capability.ladders if ladder.is_primary)
-    if primaries != 1:
+    primaries = [ladder for ladder in capability.ladders if ladder.is_primary]
+    if len(primaries) != 1:
         _error(
             findings,
-            "ladder-primary",
+            "cap-primary-count",
             location,
-            f"expected exactly one primary ladder, found {primaries}",
+            f"exactly one primary ladder is required, found {len(primaries)}",
         )
-
     seen: set[str] = set()
     for ladder in capability.ladders:
         if ladder.ladder_id in seen:
             _error(
                 findings,
-                "ladder-duplicate",
+                "cap-ladder-duplicate",
                 location,
-                f"ladder {ladder.ladder_id!r} appears more than once",
+                f"ladder {ladder.ladder_id!r} is listed twice",
             )
         seen.add(ladder.ladder_id)
-
-        known = ladder.ladder_id in LADDER_IDS
-        if not known:
+        if ladder.ladder_id not in LADDER_IDS:
             _error(
                 findings,
-                "ladder-unknown",
+                "cap-ladder-unknown",
                 location,
-                f"ladder {ladder.ladder_id!r} is not seeded",
+                f"unknown ladder {ladder.ladder_id!r}",
             )
-
-        positions = [rung.pos for rung in ladder.rungs]
-        if positions != sorted(positions) or len(set(positions)) != len(positions):
-            _error(
-                findings,
-                "ladder-rung-order",
-                location,
-                f"rungs on {ladder.ladder_id!r} must be unique and ascending, got {positions}",
-            )
-
+            continue
+        positions = RUNG_POSITIONS[ladder.ladder_id]
+        rung_positions: set[int] = set()
         for rung in ladder.rungs:
-            if not rung.descriptor.strip():
+            if rung.pos not in positions:
                 _error(
                     findings,
-                    "descriptor-empty",
+                    "cap-rung-pos",
                     location,
-                    f"descriptor at {ladder.ladder_id} pos {rung.pos} is empty",
+                    f"ladder {ladder.ladder_id!r} has no position {rung.pos}",
                 )
+            if rung.pos in rung_positions:
+                _error(
+                    findings,
+                    "cap-rung-duplicate",
+                    location,
+                    f"ladder {ladder.ladder_id!r} lists position {rung.pos} twice",
+                )
+            rung_positions.add(rung.pos)
+            if not rung.descriptor.strip():
+                _error(findings, "cap-rung-empty", location, "descriptor is empty")
             if LEVEL_RE.search(rung.descriptor):
                 _error(
                     findings,
-                    "descriptor-level",
+                    "cap-rung-level",
                     location,
-                    f"descriptor at {ladder.ladder_id} pos {rung.pos} names a level number",
+                    "descriptor must not reference a numeric level",
                 )
             label = _descriptor_label(rung.descriptor)
             if label is not None:
-                _error(
+                _warning(
                     findings,
-                    "descriptor-label",
+                    "cap-rung-label",
                     location,
-                    f"descriptor at {ladder.ladder_id} pos {rung.pos} uses rung label {label!r}",
-                )
-            if known and rung.pos not in RUNG_POSITIONS[ladder.ladder_id]:
-                _error(
-                    findings,
-                    "ladder-pos",
-                    location,
-                    f"pos {rung.pos} is not a rung of {ladder.ladder_id!r}",
+                    f"descriptor repeats the ladder label {label!r}",
                 )
 
 
-def _primary_rung_count(capability: Capability) -> int:
-    return sum(len(ladder.rungs) for ladder in capability.ladders if ladder.is_primary)
-
-
-def _lint_rungs(
-    capability: Capability, location: str, findings: list[Finding], *, skeleton: bool
+def _lint_edges(
+    content: Content, capability: Capability, location: str, findings: list[Finding]
 ) -> None:
-    if capability.kind == "group":
-        total = sum(len(ladder.rungs) for ladder in capability.ladders)
-        if total:
-            _error(findings, "group-rungs", location, "groups must not carry rungs")
-        return
-    if capability.kind != "atom":
-        return
-    # Skeleton regions carry titles only; descriptors arrive in the deep-authoring phases.
-    if skeleton:
-        return
-
-    primary = _primary_rung_count(capability)
-    if capability.foundation:
-        if primary < 1:
-            _error(
-                findings,
-                "foundation-rungs",
-                location,
-                "foundation atom needs at least one rung on its primary ladder",
-            )
-        return
-    if primary < 2:
-        _error(
-            findings,
-            "atom-rungs",
-            location,
-            f"non-foundation atom needs at least two rungs on its primary ladder, found {primary}",
-        )
-
-
-def _lint_flags(capability: Capability, location: str, findings: list[Finding]) -> None:
-    if capability.foundation and capability.kind != "atom":
-        _error(findings, "foundation-kind", location, "only atoms may be foundation")
-
-
-def _lint_regions(
-    capability: Capability, home_region: str, location: str, findings: list[Finding]
-) -> None:
-    if not capability.regions:
-        _error(findings, "regions-empty", location, "regions must not be empty")
-        return
-    if len(set(capability.regions)) != len(capability.regions):
-        _error(findings, "regions-duplicate", location, "regions contain duplicates")
-    if capability.regions[0] != home_region:
-        _error(
-            findings,
-            "region-home",
-            location,
-            f"regions[0] {capability.regions[0]!r} is not the file region {home_region!r}",
-        )
-    elif any(region_id in REGION_IDS for region_id in capability.regions):
-        earliest = min(
-            (region_id for region_id in capability.regions if region_id in REGION_IDS),
-            key=REGION_ORDER.__getitem__,
-        )
-        if earliest != home_region:
-            _error(
-                findings,
-                "region-home",
-                location,
-                f"home {home_region!r} is not the earliest seeded region {earliest!r}",
-            )
-    for region_id in capability.regions:
-        if region_id not in REGION_IDS:
-            _error(findings, "region-unknown", location, f"region {region_id!r} is not seeded")
-
-
-def _lint_edges(capability: Capability, location: str, findings: list[Finding]) -> None:
-    seen_triples: set[tuple[str, str, str | None]] = set()
-    binding_states: dict[tuple[str, str], set[bool]] = {}
+    by_id = {item.id: item for item in content.capabilities}
+    seen: set[tuple[str, str]] = set()
     for edge in capability.edges:
         if edge.kind not in EDGE_KINDS:
-            _error(findings, "edge-kind", location, f"edge kind {edge.kind!r} is not allowed")
+            _error(findings, "edge-kind", location, f"unknown edge kind {edge.kind!r}")
         if edge.role not in EDGE_ROLES:
-            _error(findings, "edge-role", location, f"edge role {edge.role!r} is not allowed")
-        if edge.binding_id is not None and edge.binding_id not in BINDING_IDS:
-            _error(
-                findings,
-                "edge-binding",
-                location,
-                f"binding {edge.binding_id!r} is not seeded",
-            )
+            _error(findings, "edge-role", location, f"unknown edge role {edge.role!r}")
         if edge.dst == capability.id:
-            _error(findings, "edge-self", location, "edge points at its own capability")
-
-        triple = (edge.dst, edge.kind, edge.binding_id)
-        if triple in seen_triples:
+            _error(findings, "edge-self", location, "an edge cannot point at itself")
+            continue
+        target = by_id.get(edge.dst)
+        if target is None:
+            _error(findings, "edge-target", location, f"edge target {edge.dst!r} is not authored")
+            continue
+        key = (edge.dst, edge.kind)
+        if key in seen:
             _error(
                 findings,
                 "edge-duplicate",
                 location,
-                f"duplicate edge to {edge.dst!r} ({edge.kind}, binding {edge.binding_id!r})",
+                f"edge to {edge.dst!r} with kind {edge.kind!r} is duplicated",
             )
-        seen_triples.add(triple)
-        binding_states.setdefault((edge.dst, edge.kind), set()).add(edge.binding_id is None)
-
-    for (dst, kind), states in binding_states.items():
-        if states == {True, False}:
-            _error(
-                findings,
-                "edge-binding-overlap",
-                location,
-                f"edge to {dst!r} ({kind}) mixes binding-agnostic and bound variants",
-            )
-
-
-def _lint_capability(
-    capability: Capability, file: ContentFile, findings: list[Finding]
-) -> None:
-    location = _location(file, capability)
-    _lint_identity(capability, location, findings)
-    _lint_stale_after(capability, location, findings)
-    _lint_ladders(capability, location, findings)
-    _lint_rungs(capability, location, findings, skeleton=file.region.id in SKELETON_REGIONS)
-    _lint_flags(capability, location, findings)
-    _lint_regions(capability, file.region.id, location, findings)
-    _lint_edges(capability, location, findings)
-
-
-def _cycle(adjacency: dict[str, list[str]]) -> list[str] | None:
-    white, gray, black = 0, 1, 2
-    color = {node: white for node in adjacency}
-    for start in adjacency:
-        if color[start] != white:
-            continue
-        color[start] = gray
-        path = [start]
-        stack = [(start, iter(adjacency[start]))]
-        while stack:
-            node, children = stack[-1]
-            advanced = False
-            for child in children:
-                if color[child] == white:
-                    color[child] = gray
-                    path.append(child)
-                    stack.append((child, iter(adjacency[child])))
-                    advanced = True
-                    break
-                if color[child] == gray:
-                    return path[path.index(child) :] + [child]
-            if not advanced:
-                color[node] = black
-                path.pop()
-                stack.pop()
-    return None
-
-
-def _lint_graph(index: dict[str, Capability], locations: dict[str, str], findings: list[Finding]) -> None:
-    adjacency = {cap_id: [] for cap_id in index}
-    for cap_id, capability in index.items():
-        for edge in capability.edges:
-            if edge.dst not in index:
+        seen.add(key)
+        if edge.kind in COMPOSITION_KINDS:
+            if target.template_id != capability.template_id:
                 _error(
                     findings,
-                    "edge-dst",
-                    locations[cap_id],
-                    f"edge target {edge.dst!r} does not exist",
+                    "edge-scope",
+                    location,
+                    f"composition edge to {edge.dst!r} crosses templates",
                 )
-                continue
-            adjacency[cap_id].append(edge.dst)
-            if edge.kind in COMPOSITION_KINDS and index[edge.dst].kind != "group":
+            elif capability.template_id is None and target.domain_id != capability.domain_id:
                 _error(
                     findings,
-                    "edge-target-group",
-                    locations[cap_id],
-                    f"{edge.kind} target {edge.dst!r} is not a group",
+                    "edge-shared-domain",
+                    location,
+                    f"shared composition edge to {edge.dst!r} crosses domains",
+                )
+            if target.kind == "atom":
+                _error(
+                    findings,
+                    "edge-atom-container",
+                    location,
+                    f"composition edge targets atom {edge.dst!r}; only groups can contain",
                 )
 
-    cycle = _cycle(adjacency)
-    if cycle is not None:
-        _error(findings, "graph-cycle", "graph", "cycle: " + " -> ".join(cycle))
 
-
-def _lint_group_arity(
-    index: dict[str, Capability], locations: dict[str, str], findings: list[Finding]
-) -> None:
-    children: dict[str, set[str]] = {
-        cap_id: set() for cap_id, capability in index.items() if capability.kind == "group"
-    }
-    for src, capability in index.items():
+def _lint_groups(content: Content, findings: list[Finding]) -> None:
+    has_children: set[str] = set()
+    for capability in content.capabilities:
         for edge in capability.edges:
-            if edge.kind in COMPOSITION_KINDS and edge.dst in children:
-                children[edge.dst].add(src)
-
-    for group_id, sources in children.items():
-        if not sources:
-            _error(
+            if edge.kind in COMPOSITION_KINDS:
+                has_children.add(edge.dst)
+    for capability in content.capabilities:
+        if capability.kind == "group" and capability.id not in has_children:
+            _warning(
                 findings,
                 "group-empty",
-                locations[group_id],
-                "group has no part_of or member_of children",
-            )
-        elif len(sources) == 1:
-            _warning(
-                findings,
-                "group-single-child",
-                locations[group_id],
-                "group has exactly one child",
+                f"{capability.template_id or capability.domain_id}:{capability.id}",
+                "group has no members",
             )
 
 
-def _lint_warnings(index: dict[str, Capability], locations: dict[str, str], findings: list[Finding]) -> None:
-    for cap_id, capability in index.items():
-        location = locations[cap_id]
-        if capability.kind == "atom" and " and " in capability.title:
-            _warning(
-                findings,
-                "atom-title-and",
-                location,
-                "title contains ' and ' and may describe two actions",
-            )
-        if capability.kind != "atom":
-            continue
-        child_verb = (capability.verb or "").strip().lower()
-        child_object = (capability.object or "").strip().lower()
-        if not child_verb or not child_object:
-            continue
-        for edge in capability.edges:
-            if edge.kind not in COMPOSITION_KINDS or edge.dst not in index:
-                continue
-            parent = index[edge.dst]
-            parent_verb = (parent.verb or "").strip().lower()
-            parent_object = (parent.object or "").strip().lower()
-            if child_verb == parent_verb and child_object in parent_object:
-                _warning(
-                    findings,
-                    "atom-implied",
-                    location,
-                    f"object {capability.object!r} is implied by parent {edge.dst!r}",
-                )
-                break
+def lint(content: Content, *, require_domains: bool = True) -> list[Finding]:
+    findings: list[Finding] = []
+    _lint_domains(content, findings)
+    _lint_templates(content, findings)
+    _lint_branches(content, findings)
 
-
-def _lint_region_coverage(content: Content, findings: list[Finding]) -> None:
-    covered = {file.region.id for file in content.files if file.capabilities}
-    for region in REGIONS:
-        if region.id not in covered:
+    domains = {domain.id for domain in content.domains}
+    templates = {template.id for template in content.templates}
+    seen: set[str] = set()
+    for capability in content.capabilities:
+        location = f"{capability.template_id or capability.domain_id}:{capability.id}"
+        if capability.id in seen:
+            _error(findings, "cap-duplicate", location, f"duplicate capability id {capability.id!r}")
+        seen.add(capability.id)
+        if capability.domain_id not in domains:
             _error(
                 findings,
-                "region-uncovered",
-                f"{region.id}.json",
-                f"region {region.id!r} has no content file with at least one capability",
+                "cap-domain",
+                location,
+                f"home domain {capability.domain_id!r} is not authored",
             )
-
-
-def lint(content: Content, require_regions: bool = False) -> list[Finding]:
-    """Return every finding for ``content``; an empty list means clean."""
-    findings: list[Finding] = []
-    index: dict[str, Capability] = {}
-    locations: dict[str, str] = {}
-
-    for file in content.files:
-        _lint_file(file, findings)
-        for capability in file.capabilities:
-            location = _location(file, capability)
-            _lint_capability(capability, file, findings)
-            if capability.id in index:
+        if capability.template_id is not None:
+            if capability.template_id not in templates:
                 _error(
                     findings,
-                    "cap-id-duplicate",
+                    "cap-template",
                     location,
-                    f"id also defined at {locations[capability.id]}",
+                    f"template {capability.template_id!r} is not authored",
                 )
-                continue
-            index[capability.id] = capability
-            locations[capability.id] = location
+        for domain_id in capability.domains:
+            if domain_id not in domains:
+                _error(
+                    findings,
+                    "cap-membership",
+                    location,
+                    f"membership domain {domain_id!r} is not authored",
+                )
+            if domain_id == capability.domain_id:
+                _warning(
+                    findings,
+                    "cap-membership-home",
+                    location,
+                    "membership repeats the home domain",
+                )
+        _lint_identity(capability, location, findings)
+        _lint_ladders(capability, location, findings)
+        _lint_edges(content, capability, location, findings)
 
-    _lint_graph(index, locations, findings)
-    _lint_group_arity(index, locations, findings)
-    _lint_warnings(index, locations, findings)
-    if require_regions:
-        _lint_region_coverage(content, findings)
+    _lint_groups(content, findings)
+
+    if require_domains:
+        for domain in content.domains:
+            populated = any(cap.domain_id == domain.id for cap in content.capabilities)
+            branched = any(branch.domain_id == domain.id for branch in content.branches)
+            if not populated and not branched:
+                _warning(
+                    findings,
+                    "domain-empty",
+                    f"domains/{domain.id}.json",
+                    "domain has no capabilities or branches",
+                )
     return findings
-
-
-def format_finding(finding: Finding) -> str:
-    return f"{finding.severity} {finding.code} {finding.location}: {finding.message}"

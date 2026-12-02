@@ -1,0 +1,9 @@
+{
+  "domain": {
+    "id": "domestic",
+    "name": "Domestic",
+    "color": "#f59e0b",
+    "sort": 4
+  },
+  "capabilities": []
+}

@@ -1,0 +1,11 @@
+{
+  "branch": {
+    "parent": null,
+    "domain": "domestic",
+    "template": "domestic.home",
+    "label": "Home upkeep",
+    "suggested": false,
+    "default_child_template": null,
+    "sort": 20
+  }
+}

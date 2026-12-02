@@ -1,0 +1,46 @@
+{
+  "domain": {
+    "id": "creative",
+    "name": "Creative",
+    "color": "#84cc16",
+    "sort": 6
+  },
+  "capabilities": [
+    {
+      "id": "can-keep-time",
+      "kind": "atom",
+      "title": "can keep time",
+      "verb": "keep",
+      "object": "time",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "creative",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-read-music-notation",
+      "kind": "atom",
+      "title": "can read music notation",
+      "verb": "read",
+      "object": "music notation",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "bloom",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

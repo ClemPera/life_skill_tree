@@ -1,0 +1,65 @@
+{
+  "template": {
+    "id": "motor.driving",
+    "domain": "motor",
+    "label": "Driving",
+    "kind": "motor",
+    "sort": 40
+  },
+  "capabilities": [
+    {
+      "id": "can-drive-a-car-in-traffic",
+      "kind": "atom",
+      "title": "can drive a car in traffic",
+      "verb": "drive",
+      "object": "a car in traffic",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "motor",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-park-a-car",
+      "kind": "atom",
+      "title": "can park a car",
+      "verb": "park",
+      "object": "a car",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "motor",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-ride-a-motorcycle",
+      "kind": "atom",
+      "title": "can ride a motorcycle",
+      "verb": "ride",
+      "object": "a motorcycle",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "motor",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

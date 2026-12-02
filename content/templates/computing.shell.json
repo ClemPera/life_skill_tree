@@ -1,0 +1,147 @@
+{
+  "template": {
+    "id": "computing.shell",
+    "domain": "knowledge",
+    "label": "The shell",
+    "kind": "computing",
+    "sort": 40
+  },
+  "capabilities": [
+    {
+      "id": "can-navigate-the-filesystem-from-a-shell",
+      "kind": "atom",
+      "title": "can navigate the filesystem from a shell",
+      "verb": "navigate",
+      "object": "the filesystem from a shell",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 1,
+              "descriptor": "moves between directories and lists their contents with a cheat sheet open"
+            },
+            {
+              "pos": 2,
+              "descriptor": "moves, copies, and removes files without looking up the commands"
+            },
+            {
+              "pos": 3,
+              "descriptor": "finds a file by name or content across a deep directory tree and acts on the result"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-work-in-a-terminal",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-ssh-into-a-remote-machine",
+      "kind": "atom",
+      "title": "can ssh into a remote machine",
+      "verb": "ssh",
+      "object": "into a remote machine",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "connects to a known host with a key and runs a command there"
+            },
+            {
+              "pos": 3,
+              "descriptor": "sets up a key for a new host and keeps a session alive through a dropped connection"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-work-in-a-terminal",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        },
+        {
+          "dst": "can-navigate-the-filesystem-from-a-shell",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-work-in-a-terminal",
+      "kind": "group",
+      "title": "can work in a terminal",
+      "verb": "work",
+      "object": "in a terminal",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-write-a-shell-pipeline",
+      "kind": "atom",
+      "title": "can write a shell pipeline",
+      "verb": "write",
+      "object": "a shell pipeline",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "tool",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 3,
+              "descriptor": "chains several commands to filter and count lines in a file"
+            },
+            {
+              "pos": 4,
+              "descriptor": "builds a pipeline that handles a failure partway through and reports it clearly"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-work-in-a-terminal",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-navigate-the-filesystem-from-a-shell",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    }
+  ]
+}

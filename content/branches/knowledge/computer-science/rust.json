@@ -1,0 +1,11 @@
+{
+  "branch": {
+    "parent": "knowledge/computer-science",
+    "domain": "knowledge",
+    "template": "computing.language",
+    "label": "Rust",
+    "suggested": true,
+    "default_child_template": null,
+    "sort": 10
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "branch": {
+    "parent": null,
+    "domain": "motor",
+    "template": "motor.driving",
+    "label": "Driving",
+    "suggested": false,
+    "default_child_template": null,
+    "sort": 40
+  }
+}

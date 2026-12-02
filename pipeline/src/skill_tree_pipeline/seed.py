@@ -1,13 +1,13 @@
-"""Idempotent seed of ladders, rungs, bindings and regions."""
+"""Idempotent seed of ladders and their rungs."""
 
 from __future__ import annotations
 
 import psycopg
 
 from .db import PipelineError, connect, database_url
-from .seed_data import BINDINGS, LADDERS, REGIONS, Binding, Ladder, Region
+from .seed_data import LADDERS, Ladder
 
-COUNTED_TABLES = ("ladder", "rung", "binding", "region")
+COUNTED_TABLES = ("ladder", "rung")
 
 
 def validate(ladders: tuple[Ladder, ...]) -> None:
@@ -51,26 +51,6 @@ def upsert_rungs(conn: psycopg.Connection, ladder: Ladder) -> None:
     )
 
 
-def upsert_binding(conn: psycopg.Connection, binding: Binding) -> None:
-    conn.execute(
-        """
-        insert into binding (id, label, kind) values (%s, %s, %s)
-        on conflict (id) do update set label = excluded.label, kind = excluded.kind
-        """,
-        (binding.id, binding.label, binding.kind),
-    )
-
-
-def upsert_region(conn: psycopg.Connection, region: Region) -> None:
-    conn.execute(
-        """
-        insert into region (id, name, color) values (%s, %s, %s)
-        on conflict (id) do update set name = excluded.name, color = excluded.color
-        """,
-        (region.id, region.name, region.color),
-    )
-
-
 def counts(conn: psycopg.Connection) -> dict[str, int]:
     result: dict[str, int] = {}
     for table in COUNTED_TABLES:
@@ -86,13 +66,6 @@ def seed(url: str | None = None) -> dict[str, int]:
         for ladder in LADDERS:
             upsert_ladder(conn, ladder)
             upsert_rungs(conn, ladder)
-        for binding in BINDINGS:
-            upsert_binding(conn, binding)
-        for region in REGIONS:
-            upsert_region(conn, region)
         result = counts(conn)
-    print(
-        f"ladders {result['ladder']}, rungs {result['rung']}, "
-        f"bindings {result['binding']}, regions {result['region']}"
-    )
+    print(f"ladders {result['ladder']}, rungs {result['rung']}")
     return result

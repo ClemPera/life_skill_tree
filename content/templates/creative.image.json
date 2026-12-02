@@ -1,0 +1,104 @@
+{
+  "template": {
+    "id": "creative.image",
+    "domain": "creative",
+    "label": "Images",
+    "kind": "creative",
+    "sort": 20
+  },
+  "capabilities": [
+    {
+      "id": "can-edit-a-photo",
+      "kind": "atom",
+      "title": "can edit a photo",
+      "verb": "edit",
+      "object": "a photo",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "creative",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-make-an-image",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-make-an-image",
+      "kind": "group",
+      "title": "can make an image",
+      "verb": "make",
+      "object": "an image",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "creative",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-mix-a-colour",
+      "kind": "atom",
+      "title": "can mix a colour",
+      "verb": "mix",
+      "object": "a colour",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "creative",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-make-an-image",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-sketch-an-object",
+      "kind": "atom",
+      "title": "can sketch an object",
+      "verb": "sketch",
+      "object": "an object",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "creative",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-make-an-image",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    }
+  ]
+}

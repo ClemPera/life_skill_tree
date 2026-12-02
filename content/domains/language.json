@@ -1,0 +1,37 @@
+{
+  "domain": {
+    "id": "language",
+    "name": "Language",
+    "color": "#3b82f6",
+    "sort": 1
+  },
+  "capabilities": [
+    {
+      "id": "can-read-a-simple-instruction-manual",
+      "kind": "atom",
+      "title": "can read a simple instruction manual",
+      "verb": "read",
+      "object": "a simple instruction manual",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "cefr",
+          "is_primary": true,
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "follows the steps on a package insert with a dictionary within reach"
+            },
+            {
+              "pos": 3,
+              "descriptor": "assembles a flat-pack item from its written steps and diagrams without outside help"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

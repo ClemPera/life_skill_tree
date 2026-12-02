@@ -34,13 +34,6 @@ def test_database_url_after_subcommand() -> None:
     assert args.database_url == "postgresql://example/db"
 
 
-def test_require_regions_flag() -> None:
-    args = build_parser().parse_args(["lint", "--require-regions"])
-
-    assert args.require_regions is True
-    assert build_parser().parse_args(["lint"]).require_regions is False
-
-
 def test_allow_assessment_loss_flag() -> None:
     args = build_parser().parse_args(["apply", "--allow-assessment-loss"])
 

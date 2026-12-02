@@ -32,7 +32,7 @@ def _content_option(default: object) -> argparse.ArgumentParser:
     parent.add_argument(
         "--content-dir",
         default=default,
-        help="Directory of region JSON files (default: content/regions).",
+        help="Root content directory with domains/, templates/ and branches/ (default: content).",
     )
     return parent
 
@@ -44,17 +44,6 @@ def _strict_option(default: object) -> argparse.ArgumentParser:
         action="store_true",
         default=default,
         help="Treat lint warnings as errors.",
-    )
-    return parent
-
-
-def _require_regions_option(default: object) -> argparse.ArgumentParser:
-    parent = argparse.ArgumentParser(add_help=False)
-    parent.add_argument(
-        "--require-regions",
-        action="store_true",
-        default=default,
-        help="Require every seeded region to have a content file with capabilities.",
     )
     return parent
 
@@ -93,16 +82,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     commands.add_parser(
         "seed",
-        help="Upsert ladders, rungs, bindings and regions, then apply content.",
+        help="Upsert ladders and rungs, then apply content.",
         parents=_shared(argparse.SUPPRESS) + [_allow_assessment_loss_option(False)],
     )
     commands.add_parser(
         "lint",
-        help="Validate content against the seed constants (offline).",
+        help="Validate content offline.",
         parents=[
             _content_option(argparse.SUPPRESS),
             _strict_option(argparse.SUPPRESS),
-            _require_regions_option(False),
         ],
     )
     commands.add_parser(
@@ -112,14 +100,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     commands.add_parser(
         "export",
-        help="Write deterministic region JSON files from the database.",
+        help="Write deterministic content JSON files from the database.",
         parents=_shared(argparse.SUPPRESS),
     )
     return parser
 
 
-def _run_lint(directory: Path, strict: bool, require_regions: bool) -> int:
-    findings = lint(load(directory), require_regions=require_regions)
+def _run_lint(directory: Path, strict: bool) -> int:
+    findings = lint(load(directory))
     for finding in findings:
         print(format_finding(finding))
     errors = sum(1 for finding in findings if finding.severity == "error")
@@ -136,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "migrate":
             migrate(url)
         elif args.command == "lint":
-            return _run_lint(directory, args.strict, args.require_regions)
+            return _run_lint(directory, args.strict)
         elif args.command == "seed":
             seed(url)
             apply(url, load(directory), allow_assessment_loss=args.allow_assessment_loss)
@@ -146,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
             print("applied content")
         elif args.command == "export":
             count = export(url, directory)
-            print(f"wrote {count} region file(s) to {directory}")
+            print(f"wrote {count} file(s) to {directory}")
     except PipelineError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

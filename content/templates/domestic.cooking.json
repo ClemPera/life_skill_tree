@@ -1,0 +1,159 @@
+{
+  "template": {
+    "id": "domestic.cooking",
+    "domain": "domestic",
+    "label": "Cooking",
+    "kind": "domestic",
+    "sort": 30
+  },
+  "capabilities": [
+    {
+      "id": "can-cook-a-simple-meal",
+      "kind": "atom",
+      "title": "can cook a simple meal",
+      "verb": "cook",
+      "object": "a simple meal",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        },
+        {
+          "ladder_id": "motor",
+          "is_primary": false,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-prepare-meals",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-cook-chicken-until-it-is-safe-to-eat",
+      "kind": "atom",
+      "title": "can cook chicken until it is safe to eat",
+      "verb": "cook",
+      "object": "chicken until it is safe to eat",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "domains": [
+        "knowledge"
+      ],
+      "ladders": [
+        {
+          "ladder_id": "motor",
+          "is_primary": true,
+          "rungs": []
+        },
+        {
+          "ladder_id": "bloom",
+          "is_primary": false,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-prepare-meals",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        },
+        {
+          "dst": "can-explain-food-safety",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-follow-a-recipe",
+      "kind": "atom",
+      "title": "can follow a recipe",
+      "verb": "follow",
+      "object": "a recipe",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        },
+        {
+          "ladder_id": "bloom",
+          "is_primary": false,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-prepare-meals",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        },
+        {
+          "dst": "can-read-a-simple-instruction-manual",
+          "kind": "requires",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-prepare-meals",
+      "kind": "group",
+      "title": "can prepare meals",
+      "verb": "prepare",
+      "object": "meals",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-shop-for-a-week-of-groceries",
+      "kind": "atom",
+      "title": "can shop for a week of groceries",
+      "verb": "shop",
+      "object": "for a week of groceries",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "life_admin",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-prepare-meals",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    }
+  ]
+}

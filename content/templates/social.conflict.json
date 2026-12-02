@@ -1,0 +1,104 @@
+{
+  "template": {
+    "id": "social.conflict",
+    "domain": "social",
+    "label": "Conflict",
+    "kind": "social",
+    "sort": 30
+  },
+  "capabilities": [
+    {
+      "id": "can-apologise-for-a-mistake",
+      "kind": "atom",
+      "title": "can apologise for a mistake",
+      "verb": "apologise",
+      "object": "for a mistake",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-handle-conflict",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-handle-conflict",
+      "kind": "group",
+      "title": "can handle conflict",
+      "verb": "handle",
+      "object": "conflict",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "can-mediate-a-disagreement",
+      "kind": "atom",
+      "title": "can mediate a disagreement",
+      "verb": "mediate",
+      "object": "a disagreement",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-handle-conflict",
+          "kind": "member_of",
+          "role": "optional",
+          "binding_id": null
+        }
+      ]
+    },
+    {
+      "id": "can-raise-a-difficult-issue",
+      "kind": "atom",
+      "title": "can raise a difficult issue",
+      "verb": "raise",
+      "object": "a difficult issue",
+      "conditions": null,
+      "foundation": false,
+      "stale_after": null,
+      "ladders": [
+        {
+          "ladder_id": "social",
+          "is_primary": true,
+          "rungs": []
+        }
+      ],
+      "edges": [
+        {
+          "dst": "can-handle-conflict",
+          "kind": "member_of",
+          "role": "required",
+          "binding_id": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "branch": {
+    "parent": null,
+    "domain": "language",
+    "template": "language.natural",
+    "label": "Japanese",
+    "suggested": false,
+    "default_child_template": "language.script.japanese",
+    "sort": 10
+  }
+}
