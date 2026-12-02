@@ -53,8 +53,7 @@
         {
           "dst": "can-manage-household-admin",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -87,14 +86,12 @@
         {
           "dst": "can-manage-household-admin",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         },
         {
           "dst": "can-read-a-simple-instruction-manual",
           "kind": "requires",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -145,8 +142,7 @@
         {
           "dst": "can-manage-household-admin",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -179,14 +175,12 @@
         {
           "dst": "can-manage-household-admin",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         },
         {
           "dst": "can-read-a-simple-instruction-manual",
           "kind": "requires",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -219,8 +213,7 @@
         {
           "dst": "can-manage-household-admin",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     }

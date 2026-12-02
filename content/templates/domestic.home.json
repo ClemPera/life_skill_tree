@@ -53,8 +53,7 @@
         {
           "dst": "can-maintain-a-home",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -101,8 +100,7 @@
         {
           "dst": "can-maintain-a-home",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -135,8 +133,7 @@
         {
           "dst": "can-maintain-a-home",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -186,8 +183,7 @@
         {
           "dst": "can-maintain-a-home",
           "kind": "member_of",
-          "role": "optional",
-          "binding_id": null
+          "role": "optional"
         }
       ]
     },

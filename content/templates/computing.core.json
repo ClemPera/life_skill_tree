@@ -54,8 +54,7 @@
         {
           "dst": "can-debug-a-program",
           "kind": "member_of",
-          "role": "critical",
-          "binding_id": null
+          "role": "critical"
         }
       ]
     },
@@ -86,16 +85,14 @@
       ],
       "edges": [
         {
-          "dst": "can-write-code",
-          "kind": "member_of",
-          "role": "required",
-          "binding_id": null
-        },
-        {
           "dst": "can-write-a-function",
           "kind": "suggests",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
+        },
+        {
+          "dst": "can-write-code",
+          "kind": "member_of",
+          "role": "required"
         }
       ]
     },
@@ -128,14 +125,12 @@
         {
           "dst": "can-debug-a-program",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         },
         {
           "dst": "can-read-a-stack-trace",
           "kind": "suggests",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -182,8 +177,7 @@
         {
           "dst": "can-write-code",
           "kind": "member_of",
-          "role": "optional",
-          "binding_id": null
+          "role": "optional"
         }
       ]
     },
@@ -216,8 +210,7 @@
         {
           "dst": "can-write-code",
           "kind": "part_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },

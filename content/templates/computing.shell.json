@@ -40,8 +40,7 @@
         {
           "dst": "can-work-in-a-terminal",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -72,16 +71,14 @@
       ],
       "edges": [
         {
-          "dst": "can-work-in-a-terminal",
-          "kind": "member_of",
-          "role": "optional",
-          "binding_id": null
-        },
-        {
           "dst": "can-navigate-the-filesystem-from-a-shell",
           "kind": "requires",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
+        },
+        {
+          "dst": "can-work-in-a-terminal",
+          "kind": "member_of",
+          "role": "optional"
         }
       ]
     },
@@ -130,16 +127,14 @@
       ],
       "edges": [
         {
-          "dst": "can-work-in-a-terminal",
-          "kind": "member_of",
-          "role": "required",
-          "binding_id": null
-        },
-        {
           "dst": "can-navigate-the-filesystem-from-a-shell",
           "kind": "requires",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
+        },
+        {
+          "dst": "can-work-in-a-terminal",
+          "kind": "member_of",
+          "role": "required"
         }
       ]
     }

@@ -36,8 +36,7 @@
         {
           "dst": "can-hold-a-conversation",
           "kind": "member_of",
-          "role": "optional",
-          "binding_id": null
+          "role": "optional"
         }
       ]
     },
@@ -70,8 +69,7 @@
         {
           "dst": "can-read-written-text",
           "kind": "part_of",
-          "role": "critical",
-          "binding_id": null
+          "role": "critical"
         }
       ]
     },
@@ -136,14 +134,12 @@
         {
           "dst": "can-hold-a-conversation",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         },
         {
           "dst": "can-introduce-yourself",
           "kind": "requires",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -176,8 +172,7 @@
         {
           "dst": "can-hold-a-conversation",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -210,8 +205,7 @@
         {
           "dst": "can-hold-a-conversation",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -244,8 +238,7 @@
         {
           "dst": "can-hold-a-conversation",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -276,16 +269,14 @@
       ],
       "edges": [
         {
-          "dst": "can-read-written-text",
-          "kind": "member_of",
-          "role": "required",
-          "binding_id": null
-        },
-        {
           "dst": "can-order-food",
           "kind": "suggests",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
+        },
+        {
+          "dst": "can-read-written-text",
+          "kind": "member_of",
+          "role": "required"
         }
       ]
     },
@@ -330,16 +321,14 @@
       ],
       "edges": [
         {
-          "dst": "can-read-written-text",
-          "kind": "member_of",
-          "role": "required",
-          "binding_id": null
-        },
-        {
           "dst": "can-decode-a-script",
           "kind": "requires",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
+        },
+        {
+          "dst": "can-read-written-text",
+          "kind": "member_of",
+          "role": "required"
         }
       ]
     },

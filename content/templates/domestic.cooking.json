@@ -50,8 +50,7 @@
         {
           "dst": "can-prepare-meals",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -99,16 +98,14 @@
       ],
       "edges": [
         {
-          "dst": "can-prepare-meals",
-          "kind": "member_of",
-          "role": "optional",
-          "binding_id": null
-        },
-        {
           "dst": "can-explain-food-safety",
           "kind": "requires",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
+        },
+        {
+          "dst": "can-prepare-meals",
+          "kind": "member_of",
+          "role": "optional"
         }
       ]
     },
@@ -155,14 +152,12 @@
         {
           "dst": "can-prepare-meals",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         },
         {
           "dst": "can-read-a-simple-instruction-manual",
           "kind": "requires",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -213,8 +208,7 @@
         {
           "dst": "can-prepare-meals",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     }

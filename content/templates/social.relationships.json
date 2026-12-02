@@ -36,8 +36,7 @@
         {
           "dst": "can-build-a-relationship",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -88,8 +87,7 @@
         {
           "dst": "can-build-a-relationship",
           "kind": "member_of",
-          "role": "optional",
-          "binding_id": null
+          "role": "optional"
         }
       ]
     },
@@ -122,8 +120,7 @@
         {
           "dst": "can-build-a-relationship",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     }

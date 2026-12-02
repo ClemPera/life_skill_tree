@@ -36,8 +36,7 @@
         {
           "dst": "can-use-version-control",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -68,16 +67,14 @@
       ],
       "edges": [
         {
-          "dst": "can-use-version-control",
-          "kind": "member_of",
-          "role": "optional",
-          "binding_id": null
-        },
-        {
           "dst": "can-commit-changes",
           "kind": "requires",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
+        },
+        {
+          "dst": "can-use-version-control",
+          "kind": "member_of",
+          "role": "optional"
         }
       ]
     },
@@ -108,22 +105,19 @@
       ],
       "edges": [
         {
-          "dst": "can-use-version-control",
-          "kind": "member_of",
-          "role": "required",
-          "binding_id": null
-        },
-        {
           "dst": "can-commit-changes",
           "kind": "requires",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         },
         {
           "dst": "can-rebase-a-branch",
           "kind": "suggests",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
+        },
+        {
+          "dst": "can-use-version-control",
+          "kind": "member_of",
+          "role": "required"
         }
       ]
     },

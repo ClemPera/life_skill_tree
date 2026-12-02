@@ -35,8 +35,7 @@
         {
           "dst": "can-evaluate-a-claim",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -69,8 +68,7 @@
         {
           "dst": "can-learn-a-new-field",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -103,8 +101,7 @@
         {
           "dst": "can-learn-a-new-field",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -155,8 +152,7 @@
         {
           "dst": "can-explain-how-things-work",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -189,8 +185,7 @@
         {
           "dst": "can-explain-how-things-work",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -223,8 +218,7 @@
         {
           "dst": "can-explain-how-things-work",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -293,14 +287,12 @@
         {
           "dst": "can-evaluate-a-claim",
           "kind": "member_of",
-          "role": "optional",
-          "binding_id": null
+          "role": "optional"
         },
         {
           "dst": "can-read-written-text",
           "kind": "requires",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -333,8 +325,7 @@
         {
           "dst": "can-learn-a-new-field",
           "kind": "member_of",
-          "role": "optional",
-          "binding_id": null
+          "role": "optional"
         }
       ]
     },
@@ -367,8 +358,7 @@
         {
           "dst": "can-evaluate-a-claim",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     }

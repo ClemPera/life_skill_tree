@@ -36,8 +36,7 @@
         {
           "dst": "can-work-with-others",
           "kind": "member_of",
-          "role": "optional",
-          "binding_id": null
+          "role": "optional"
         }
       ]
     },
@@ -70,8 +69,7 @@
         {
           "dst": "can-work-with-others",
           "kind": "member_of",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
         }
       ]
     },
@@ -104,8 +102,7 @@
         {
           "dst": "can-work-with-others",
           "kind": "member_of",
-          "role": "optional",
-          "binding_id": null
+          "role": "optional"
         }
       ]
     },
@@ -138,8 +135,7 @@
         {
           "dst": "can-work-with-others",
           "kind": "member_of",
-          "role": "optional",
-          "binding_id": null
+          "role": "optional"
         }
       ]
     },

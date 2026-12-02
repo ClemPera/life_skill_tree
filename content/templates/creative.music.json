@@ -52,16 +52,14 @@
       ],
       "edges": [
         {
-          "dst": "can-make-music",
-          "kind": "member_of",
-          "role": "required",
-          "binding_id": null
-        },
-        {
           "dst": "can-keep-time",
           "kind": "requires",
-          "role": "required",
-          "binding_id": null
+          "role": "required"
+        },
+        {
+          "dst": "can-make-music",
+          "kind": "member_of",
+          "role": "required"
         }
       ]
     }
