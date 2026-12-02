@@ -1,5 +1,5 @@
-import { SkillCanvas } from '@/components/skill-canvas';
+import { SkillTreeApp } from '@/components/skill-tree-app';
 
 export default function Home() {
-  return <SkillCanvas />;
+  return <SkillTreeApp />;
 }
