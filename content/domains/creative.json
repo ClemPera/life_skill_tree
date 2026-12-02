@@ -19,7 +19,16 @@
         {
           "ladder_id": "creative",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "keeps a steady beat while clapping along to a song"
+            },
+            {
+              "pos": 3,
+              "descriptor": "holds a steady beat through a song and notices when the group drifts"
+            }
+          ]
         }
       ],
       "edges": []
@@ -37,7 +46,16 @@
         {
           "ladder_id": "bloom",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "names the notes and rests on a simple staff"
+            },
+            {
+              "pos": 3,
+              "descriptor": "reads a short melody aloud or on an instrument without help"
+            }
+          ]
         }
       ],
       "edges": []

@@ -38,7 +38,16 @@
         {
           "ladder_id": "creative",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "plays a short song through with the music in front"
+            },
+            {
+              "pos": 3,
+              "descriptor": "plays a song from memory with steady timing and few mistakes"
+            }
+          ]
         }
       ],
       "edges": [

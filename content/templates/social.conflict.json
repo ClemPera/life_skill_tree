@@ -20,7 +20,16 @@
         {
           "ladder_id": "social",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "names the mistake and says sorry without excuses"
+            },
+            {
+              "pos": 3,
+              "descriptor": "apologises, explains the impact and says what will change"
+            }
+          ]
         }
       ],
       "edges": [
@@ -63,7 +72,16 @@
         {
           "ladder_id": "social",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "lets each side say their view and repeats it back"
+            },
+            {
+              "pos": 3,
+              "descriptor": "helps two people reach a workable agreement and keeps it on track"
+            }
+          ]
         }
       ],
       "edges": [
@@ -88,7 +106,16 @@
         {
           "ladder_id": "social",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "raises a problem calmly using a specific example"
+            },
+            {
+              "pos": 3,
+              "descriptor": "raises a difficult issue, stays on the point and agrees next steps"
+            }
+          ]
         }
       ],
       "edges": [

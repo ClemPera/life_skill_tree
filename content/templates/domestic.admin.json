@@ -23,12 +23,30 @@
         {
           "ladder_id": "life_admin",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "books an appointment by phone or app with the details ready"
+            },
+            {
+              "pos": 3,
+              "descriptor": "finds the right clinic, books, and reschedules when plans change"
+            }
+          ]
         },
         {
           "ladder_id": "social",
           "is_primary": false,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "calls a clinic and explains the problem clearly to the receptionist"
+            },
+            {
+              "pos": 3,
+              "descriptor": "deals with a clinic, a pharmacist and a receptionist and gets the visit right"
+            }
+          ]
         }
       ],
       "edges": [
@@ -53,7 +71,16 @@
         {
           "ladder_id": "life_admin",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "files a simple return with the forms and figures collected"
+            },
+            {
+              "pos": 3,
+              "descriptor": "files a return with several income sources and checks it before sending"
+            }
+          ]
         }
       ],
       "edges": [
@@ -102,7 +129,16 @@
         {
           "ladder_id": "life_admin",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "pays a bill before its due date using a reminder"
+            },
+            {
+              "pos": 3,
+              "descriptor": "keeps bills paid on time across several accounts without reminders"
+            }
+          ]
         }
       ],
       "edges": [
@@ -127,7 +163,16 @@
         {
           "ladder_id": "life_admin",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "renews a passport by following the photo and form rules"
+            },
+            {
+              "pos": 3,
+              "descriptor": "renews a passport and handles a rejected photo or missing document"
+            }
+          ]
         }
       ],
       "edges": [
@@ -158,7 +203,16 @@
         {
           "ladder_id": "life_admin",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "records spending for a month and adds it up"
+            },
+            {
+              "pos": 3,
+              "descriptor": "sets a monthly budget from past spending and adjusts it when a cost changes"
+            }
+          ]
         }
       ],
       "edges": [

@@ -20,12 +20,30 @@
         {
           "ladder_id": "life_admin",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "cooks a simple meal from a recipe with the ingredients ready"
+            },
+            {
+              "pos": 3,
+              "descriptor": "cooks a simple meal and adjusts seasoning and timing by taste"
+            }
+          ]
         },
         {
           "ladder_id": "motor",
           "is_primary": false,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "chops and stirs safely at a steady pace"
+            },
+            {
+              "pos": 3,
+              "descriptor": "moves around a hot stove and handles a knife and pan smoothly"
+            }
+          ]
         }
       ],
       "edges": [
@@ -53,12 +71,30 @@
         {
           "ladder_id": "motor",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "cooks chicken to a safe internal temperature using a thermometer"
+            },
+            {
+              "pos": 3,
+              "descriptor": "cooks chicken safely by cut and method and can tell when it is done"
+            }
+          ]
         },
         {
           "ladder_id": "bloom",
           "is_primary": false,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "explains why chicken must reach a safe temperature"
+            },
+            {
+              "pos": 3,
+              "descriptor": "explains how cut, heat and time decide when chicken is safe"
+            }
+          ]
         }
       ],
       "edges": [
@@ -89,12 +125,30 @@
         {
           "ladder_id": "life_admin",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "follows a recipe step by step and measures the ingredients"
+            },
+            {
+              "pos": 3,
+              "descriptor": "follows a recipe and swaps an ingredient or adjusts heat without ruining it"
+            }
+          ]
         },
         {
           "ladder_id": "bloom",
           "is_primary": false,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "explains the steps of a recipe and why the order matters"
+            },
+            {
+              "pos": 3,
+              "descriptor": "adapts a recipe's steps and quantities to what is on hand"
+            }
+          ]
         }
       ],
       "edges": [
@@ -143,7 +197,16 @@
         {
           "ladder_id": "life_admin",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "buys a week of groceries from a written list"
+            },
+            {
+              "pos": 3,
+              "descriptor": "plans a week of meals and shops for them within a budget"
+            }
+          ]
         }
       ],
       "edges": [

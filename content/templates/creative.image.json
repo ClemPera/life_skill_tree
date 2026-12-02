@@ -20,7 +20,16 @@
         {
           "ladder_id": "creative",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "adjusts brightness, contrast and crop to fix an obvious problem"
+            },
+            {
+              "pos": 3,
+              "descriptor": "edits a photo to a chosen look and keeps the result natural"
+            }
+          ]
         }
       ],
       "edges": [
@@ -63,7 +72,16 @@
         {
           "ladder_id": "creative",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "mixes two paints to match a sample colour"
+            },
+            {
+              "pos": 3,
+              "descriptor": "mixes a colour to match a sample and corrects it when it is off"
+            }
+          ]
         }
       ],
       "edges": [
@@ -88,7 +106,16 @@
         {
           "ladder_id": "creative",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "sketches an object's outline with the main shapes blocked in"
+            },
+            {
+              "pos": 3,
+              "descriptor": "sketches an object with correct proportions and some shading"
+            }
+          ]
         }
       ],
       "edges": [

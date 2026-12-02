@@ -20,7 +20,16 @@
         {
           "ladder_id": "social",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "asks a specific person for a specific kind of assistance"
+            },
+            {
+              "pos": 3,
+              "descriptor": "asks for assistance early and makes it easy for the other person to say yes"
+            }
+          ]
         }
       ],
       "edges": [
@@ -63,7 +72,16 @@
         {
           "ladder_id": "social",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "sends a short message to someone they have not spoken to in a while"
+            },
+            {
+              "pos": 3,
+              "descriptor": "keeps in touch with several people over time without it feeling forced"
+            }
+          ]
         }
       ],
       "edges": [
@@ -88,7 +106,16 @@
         {
           "ladder_id": "social",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "opens a conversation with a simple question about the setting"
+            },
+            {
+              "pos": 3,
+              "descriptor": "starts and carries a conversation with a stranger and ends it well"
+            }
+          ]
         }
       ],
       "edges": [

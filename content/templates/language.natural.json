@@ -54,7 +54,16 @@
         {
           "ladder_id": "cefr",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "sounds out short words in a new script with a chart"
+            },
+            {
+              "pos": 3,
+              "descriptor": "reads unfamiliar words in a new script aloud without a chart"
+            }
+          ]
         }
       ],
       "edges": [

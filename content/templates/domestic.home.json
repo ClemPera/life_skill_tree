@@ -23,12 +23,30 @@
         {
           "ladder_id": "life_admin",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "cleans a bathroom following the usual order of surfaces"
+            },
+            {
+              "pos": 3,
+              "descriptor": "cleans a bathroom thoroughly and spots what needs attention next time"
+            }
+          ]
         },
         {
           "ladder_id": "motor",
           "is_primary": false,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "scrubs surfaces with the right cloth and cleaner"
+            },
+            {
+              "pos": 3,
+              "descriptor": "cleans a bathroom with efficient, safe movements and no missed corners"
+            }
+          ]
         }
       ],
       "edges": [
@@ -53,12 +71,30 @@
         {
           "ladder_id": "life_admin",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "sorts and runs a load with the right settings"
+            },
+            {
+              "pos": 3,
+              "descriptor": "runs several loads and treats stains and delicate items correctly"
+            }
+          ]
         },
         {
           "ladder_id": "motor",
           "is_primary": false,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "loads the machine and pours detergent without spills"
+            },
+            {
+              "pos": 3,
+              "descriptor": "handles several loads and treats stains with the right technique"
+            }
+          ]
         }
       ],
       "edges": [
@@ -83,7 +119,16 @@
         {
           "ladder_id": "life_admin",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "empties the bins and puts them out on collection day"
+            },
+            {
+              "pos": 3,
+              "descriptor": "keeps bins, recycling and collection days straight without reminders"
+            }
+          ]
         }
       ],
       "edges": [
@@ -111,12 +156,30 @@
         {
           "ladder_id": "motor",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "folds a fitted sheet into a rough square"
+            },
+            {
+              "pos": 3,
+              "descriptor": "folds a fitted sheet flat and stacks linen neatly"
+            }
+          ]
         },
         {
           "ladder_id": "life_admin",
           "is_primary": false,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "folds a fitted sheet with the corners tucked in"
+            },
+            {
+              "pos": 3,
+              "descriptor": "folds and stores a full set of linen so it stays matched"
+            }
+          ]
         }
       ],
       "edges": [

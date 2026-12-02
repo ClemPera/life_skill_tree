@@ -119,16 +119,7 @@
         {
           "ladder_id": "tool",
           "is_primary": true,
-          "rungs": [
-            {
-              "pos": 2,
-              "descriptor": "writes a small program from scratch that produces the expected output"
-            },
-            {
-              "pos": 3,
-              "descriptor": "structures a program across a few files and handles bad input without crashing"
-            }
-          ]
+          "rungs": []
         }
       ],
       "edges": []

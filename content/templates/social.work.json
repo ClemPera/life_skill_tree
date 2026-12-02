@@ -20,7 +20,16 @@
         {
           "ladder_id": "social",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "hands a task to someone with the goal and deadline written down"
+            },
+            {
+              "pos": 3,
+              "descriptor": "delegates with context, checks in at the right points and leaves the how to them"
+            }
+          ]
         }
       ],
       "edges": [
@@ -45,7 +54,16 @@
         {
           "ladder_id": "social",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "gives feedback on one specific behaviour with an example"
+            },
+            {
+              "pos": 3,
+              "descriptor": "gives feedback that is specific, timely and leads to a change"
+            }
+          ]
         }
       ],
       "edges": [
@@ -70,7 +88,16 @@
         {
           "ladder_id": "social",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "asks for more time with a reason and a new date"
+            },
+            {
+              "pos": 3,
+              "descriptor": "negotiates a deadline by trading scope and time and confirms the result"
+            }
+          ]
         }
       ],
       "edges": [
@@ -95,7 +122,16 @@
         {
           "ladder_id": "social",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "runs a short meeting from an agenda and keeps to time"
+            },
+            {
+              "pos": 3,
+              "descriptor": "runs a meeting that reaches decisions and ends with owners and dates"
+            }
+          ]
         }
       ],
       "edges": [

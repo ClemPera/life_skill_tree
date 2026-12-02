@@ -20,7 +20,16 @@
         {
           "ladder_id": "motor",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "lifts a heavy box with a straight back and bent knees"
+            },
+            {
+              "pos": 3,
+              "descriptor": "carries a heavy box up stairs and around corners without strain"
+            }
+          ]
         }
       ],
       "edges": []
@@ -38,7 +47,16 @@
         {
           "ladder_id": "motor",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "rides a bicycle in a straight line and stops safely"
+            },
+            {
+              "pos": 3,
+              "descriptor": "rides through traffic, signals turns and handles hills"
+            }
+          ]
         }
       ],
       "edges": []

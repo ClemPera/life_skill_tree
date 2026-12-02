@@ -20,7 +20,16 @@
         {
           "ladder_id": "motor",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "drives on quiet roads while keeping lane and speed"
+            },
+            {
+              "pos": 3,
+              "descriptor": "drives in traffic, changes lanes and handles junctions calmly"
+            }
+          ]
         }
       ],
       "edges": []
@@ -38,7 +47,16 @@
         {
           "ladder_id": "motor",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "parks in a wide bay with room to spare"
+            },
+            {
+              "pos": 3,
+              "descriptor": "parks in a tight bay or on a hill in one or two attempts"
+            }
+          ]
         }
       ],
       "edges": []
@@ -56,7 +74,16 @@
         {
           "ladder_id": "motor",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "rides a motorcycle at low speed and stops under control"
+            },
+            {
+              "pos": 3,
+              "descriptor": "rides a motorcycle on open roads and handles corners and traffic"
+            }
+          ]
         }
       ],
       "edges": []

@@ -19,7 +19,16 @@
         {
           "ladder_id": "bloom",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "follows a set order to find who wrote a claim and when"
+            },
+            {
+              "pos": 3,
+              "descriptor": "traces a claim to its original study or dataset and says what it does and does not show"
+            }
+          ]
         }
       ],
       "edges": [
@@ -44,7 +53,16 @@
         {
           "ladder_id": "bloom",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "plans a short practice block around one weak point"
+            },
+            {
+              "pos": 3,
+              "descriptor": "builds a weekly practice plan that mixes review, new material and rest"
+            }
+          ]
         }
       ],
       "edges": [
@@ -69,7 +87,16 @@
         {
           "ladder_id": "bloom",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "links the main terms of a topic into a simple map"
+            },
+            {
+              "pos": 3,
+              "descriptor": "maps a topic's ideas and the relations between them without looking at notes"
+            }
+          ]
         }
       ],
       "edges": [
@@ -112,7 +139,16 @@
         {
           "ladder_id": "bloom",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "says which foods spoil and how to store them"
+            },
+            {
+              "pos": 3,
+              "descriptor": "explains why a given storage or cooking step keeps food safe"
+            }
+          ]
         }
       ],
       "edges": [
@@ -137,7 +173,16 @@
         {
           "ladder_id": "bloom",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "names the main parts of a bicycle and what each does"
+            },
+            {
+              "pos": 3,
+              "descriptor": "traces power from the pedals to the wheel and explains why gears change effort"
+            }
+          ]
         }
       ],
       "edges": [
@@ -162,7 +207,16 @@
         {
           "ladder_id": "bloom",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "describes how interest earns interest over time"
+            },
+            {
+              "pos": 3,
+              "descriptor": "works out how a rate and a term change the final amount and explains the result"
+            }
+          ]
         }
       ],
       "edges": [
@@ -223,7 +277,16 @@
         {
           "ladder_id": "bloom",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "picks out the question, method and result from an abstract"
+            },
+            {
+              "pos": 3,
+              "descriptor": "summarises what an abstract claims and how strong the evidence is"
+            }
+          ]
         }
       ],
       "edges": [
@@ -254,7 +317,16 @@
         {
           "ladder_id": "bloom",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "rewrites the day's notes into a short summary"
+            },
+            {
+              "pos": 3,
+              "descriptor": "turns notes into questions and answers them without the source"
+            }
+          ]
         }
       ],
       "edges": [
@@ -279,7 +351,16 @@
         {
           "ladder_id": "bloom",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "names a common fallacy when it is pointed out"
+            },
+            {
+              "pos": 3,
+              "descriptor": "catches a fallacy in an argument and says what went wrong"
+            }
+          ]
         }
       ],
       "edges": [

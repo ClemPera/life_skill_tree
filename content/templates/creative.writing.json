@@ -20,7 +20,16 @@
         {
           "ladder_id": "creative",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "writes the main beats of a story in order"
+            },
+            {
+              "pos": 3,
+              "descriptor": "outlines a plot with a clear setup, turn and ending that hang together"
+            }
+          ]
         }
       ],
       "edges": [
@@ -45,7 +54,16 @@
         {
           "ladder_id": "creative",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "cuts and reorders a draft after a reader's notes"
+            },
+            {
+              "pos": 3,
+              "descriptor": "revises a draft for structure, pace and clarity on their own"
+            }
+          ]
         }
       ],
       "edges": [
@@ -70,7 +88,16 @@
         {
           "ladder_id": "creative",
           "is_primary": true,
-          "rungs": []
+          "rungs": [
+            {
+              "pos": 2,
+              "descriptor": "writes a scene with a clear setting and two characters talking"
+            },
+            {
+              "pos": 3,
+              "descriptor": "writes a scene where action, dialogue and detail carry the tension"
+            }
+          ]
         }
       ],
       "edges": [
