@@ -52,15 +52,3 @@ SKILL_TREE_TEST_DATABASE_URL='postgresql://skill_tree:skill_tree@127.0.0.1:5432/
 `db/migrations/*.sql` is the single source of truth for DDL. The Python pipeline applies it and
 records checksums in `schema_migration`. `app/src/db/schema.ts` mirrors those tables for typed Drizzle
 queries; it does not generate migrations. Keep the two in sync when the schema changes.
-
-## Status
-
-Phase 1.0 through 1.7 are in place: foundation, content tooling, the vertical slice, the canvas, the
-assessment core, the assessment-loop UI, the loop review gate, and the breadth skeleton. All seven
-regions are populated; Language and Tool are at full authored depth, while Domestic, Motor,
-Knowledge, Social, and Creative carry groups and atom titles only. Phase 1.8 (deep authoring:
-Language) is next.
-
-## Git
-
-Local only. No remote is configured and nothing is pushed.
